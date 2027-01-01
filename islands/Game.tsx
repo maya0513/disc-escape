@@ -24,12 +24,8 @@ import {
 import {
   applyWin,
   canPlay,
-  isFullNormalPerfect,
-  isFullPerfect,
-  isFullReversePerfect,
   isReverseUnlocked,
   markPlayed,
-  perfectLimit,
   starsFor,
   type SaveData,
   initialSave,
@@ -43,7 +39,6 @@ type Screen = "title" | "select" | "help" | "playing" | "paused" | "win" | "lose
 interface Result {
   internalLevel: number;
   throws: number;
-  limit: number;
   stars: number;
   perfect: boolean;
   newBest: boolean;
@@ -387,7 +382,6 @@ function Game() {
           setResult({
             internalLevel: game.internalLevel,
             throws: game.throws,
-            limit: game.perfectLimit,
             stars,
             perfect: game.throws <= game.perfectLimit,
             newBest: (before?.stars ?? 0) < stars,
@@ -776,7 +770,7 @@ function Game() {
             </div>
             <p class="title-meta">
               {cleared > 0
-                ? `クリア ${cleared} / 30 面　★ ${totalStars} / 90${reverseUnlocked ? "　裏モード解放済み" : ""}`
+                ? `クリア ${cleared} / 30 面${reverseUnlocked ? "　裏モード解放済み" : ""}`
                 : "矢印キー / WASD で移動、スペースで円盤を投げる"}
             </p>
           </div>
@@ -806,17 +800,6 @@ function Game() {
                 >
                   裏{reverseUnlocked ? "" : "（未解放）"}
                 </button>
-              </div>
-              <div class="perfect-badges">
-                <span class={isFullNormalPerfect(save) ? "badge badge-on" : "badge"}>
-                  通常 PERFECT
-                </span>
-                <span class={isFullReversePerfect(save) ? "badge badge-on" : "badge"}>
-                  裏 PERFECT
-                </span>
-                <span class={isFullPerfect(save) ? "badge badge-on" : "badge"}>
-                  全 PERFECT
-                </span>
               </div>
             </div>
             {!reverseUnlocked && (
@@ -919,7 +902,6 @@ function Game() {
                             ? "挑戦中"
                             : "NEW"}
                     </span>
-                    <span class="level-perfect">PERFECT ≤ {perfectLimit(internal)}</span>
                   </button>
                 );
               })}
@@ -936,14 +918,14 @@ function Game() {
                       !entry || entry.state === "lock"
                         ? "未解放"
                         : entry.state === "win"
-                          ? `クリア済み ★${entry.stars}`
+                          ? "クリア済み"
                           : entry.played
                             ? "挑戦中"
                             : "NEW";
-                    return `${levelLabel(selected)}　${state}　PERFECT ≤ ${perfectLimit(selected)}投　矢印キーで経路をたどり、Enter で開始`;
+                    return `${levelLabel(selected)}　${state}　矢印キーで経路をたどり、Enter で開始`;
                   })()}
               </p>
-              <span class="select-total">★ {totalStars} / 90</span>
+              <span class="select-total" aria-label={`星の記録 ${totalStars}`}>★ {totalStars}</span>
             </div>
           </div>
         )}
@@ -968,9 +950,9 @@ function Game() {
                 <section>
                   <h3>目的と星</h3>
                   <p>
-                    緑の出口の門に触れればクリアです。投擲回数が
-                    PERFECT上限以下なら星3つ。回数が増えるほど星は減ります。
-                    近接攻撃は投擲に数えません。
+                    緑の出口の門に触れればクリアです。星は少ない投擲で
+                    抜けたときの記録として残るだけなので、好きに投げて、
+                    かっこよく抜けてください。近接攻撃は投擲に数えません。
                   </p>
                   <p>
                     山吹色のスイッチを円盤か近接で叩くと、対応するドアが開きます。作動したスイッチは緑になります。
@@ -1010,9 +992,6 @@ function Game() {
               <h2>ポーズ</h2>
               <p class="panel-sub">
                 {gameRef.current ? levelLabel(gameRef.current.internalLevel) : ""}
-                {gameRef.current
-                  ? `　投擲 ${gameRef.current.throws} / PERFECT ${gameRef.current.perfectLimit}`
-                  : ""}
               </p>
               <div class="menu-buttons">
                 <button type="button" class="btn btn-primary" data-autofocus onClick={resumeGame}>
@@ -1050,7 +1029,8 @@ function Game() {
         {screen === "win" && result && (
           <div class="overlay overlay-center">
             <div class="panel panel-result">
-              <p class="result-kicker">{levelLabel(result.internalLevel)} クリア</p>
+              <p class="result-kicker">{levelLabel(result.internalLevel)}</p>
+              <h2 class="result-title">出口にたどり着いた</h2>
               <div class="result-stars" aria-label={`星${result.stars}つ`}>
                 {[0, 1, 2].map((s) => (
                   <span
@@ -1062,27 +1042,17 @@ function Game() {
                   </span>
                 ))}
               </div>
-              {result.perfect && <p class="perfect-banner">PERFECT</p>}
+              {result.perfect && <p class="perfect-note">少ない投擲で抜けた</p>}
               {result.firstClear && result.internalLevel === 15 && (
                 <p class="unlock-banner">裏モードが開きました</p>
               )}
               {result.internalLevel === 30 && (
                 <p class="unlock-banner">裏15面も制覇しました</p>
               )}
-              <dl class="result-stats">
-                <div>
-                  <dt>投擲回数</dt>
-                  <dd>{result.throws}</dd>
-                </div>
-                <div>
-                  <dt>PERFECT上限</dt>
-                  <dd>{result.limit}</dd>
-                </div>
-                <div>
-                  <dt>記録</dt>
-                  <dd>{result.newBest ? "自己ベスト更新" : result.firstClear ? "初クリア" : "—"}</dd>
-                </div>
-              </dl>
+              <p class="result-note">
+                投擲 {result.throws} 回
+                {result.newBest ? "　星の記録を更新" : result.firstClear ? "　初クリア" : ""}
+              </p>
               <div class="menu-buttons menu-buttons-row">
                 {nextPlayable && nextLevel !== null ? (
                   <button
@@ -1119,9 +1089,7 @@ function Game() {
               </p>
               <h2 class="lose-title">倒れてしまった</h2>
               <p class="panel-sub">
-                {gameRef.current
-                  ? `投擲 ${gameRef.current.throws} 回。予告の合図を見て、しゃがみやスライドでかわそう。`
-                  : ""}
+                予告の合図を見て、しゃがみやスライドでかわそう。
               </p>
               <div class="menu-buttons menu-buttons-row">
                 <button type="button" class="btn btn-primary" data-autofocus onClick={restartLevel}>

@@ -42,6 +42,21 @@
   --font-display: Archivo, var(--font-jp);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono",
     monospace;
+  /* Aged paper for the screens around the game. These are material tones
+     between enamel and ink, not signal colours: green, vermilion and
+     amber keep their meanings and are never spent on the paper. */
+  --parchment: #eadfc0;
+  --parchment-light: #f2e9d0;
+  --parchment-deep: #d9c69c;
+  --parchment-dark: #2b2820;
+  --parchment-ink: #211e18;
+  --stitch: #7c6a45;
+  --stitch-light: #c9b98d;
+  /* Handwritten feel from system fonts only; no web font is loaded.
+     Falls back to the gothic stack where none of these exist. */
+  --font-hand: "Hiragino Maru Gothic ProN", "YuKyokasho", "Yu Kyokasho",
+    "Klee One", "UD Digi Kyokasho N-R", "Segoe Print", "Bradley Hand",
+    "Comic Sans MS", var(--font-jp);
 }
 
 * {
@@ -186,7 +201,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(27, 30, 34, 0.45);
+  background:
+    repeating-linear-gradient(45deg, rgba(234, 223, 192, 0.03) 0 2px, transparent 2px 7px),
+    rgba(20, 18, 14, 0.58);
   padding: 16px;
 }
 
@@ -208,6 +225,52 @@ body {
   padding: 4% 6%;
 }
 
+/* The sheet itself: aged paper, stitched inside its edge, torn outline,
+   tilted a degree like a notice pinned up in a hurry. The disc ring and
+   route line of the backdrop stay visible on the right. */
+.overlay-title::before {
+  content: "";
+  position: absolute;
+  top: 3.5%;
+  bottom: 3.5%;
+  left: 3%;
+  width: min(60%, 660px);
+  background-color: var(--parchment);
+  background-image:
+    radial-gradient(ellipse 210px 110px at 90% 8%, rgba(124, 106, 69, 0.18) 0 62%, transparent 63%),
+    radial-gradient(ellipse 170px 130px at 4% 96%, rgba(124, 106, 69, 0.15) 0 62%, transparent 63%),
+    repeating-linear-gradient(0deg, rgba(27, 30, 34, 0.03) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(27, 30, 34, 0.024) 0 1px, transparent 1px 5px);
+  border: 3px solid var(--ink);
+  outline: 2px dashed var(--stitch);
+  outline-offset: -11px;
+  transform: rotate(-0.7deg);
+  clip-path: polygon(
+    0.4% 1.2%, 18% 0.2%, 42% 0.9%, 68% 0.1%, 92% 0.8%, 99.6% 2%,
+    99.2% 26%, 100% 52%, 99.3% 78%, 99.8% 97.5%, 76% 99.4%,
+    48% 98.7%, 22% 99.6%, 0.6% 98.4%, 0.1% 72%, 0.7% 44%, 0% 18%
+  );
+}
+
+/* A strip of dull tape holding the sheet's top edge. */
+.overlay-title::after {
+  content: "";
+  position: absolute;
+  top: 1.6%;
+  left: 24%;
+  width: 120px;
+  height: 26px;
+  background: rgba(191, 196, 180, 0.72);
+  border-left: 2px dashed rgba(27, 30, 34, 0.35);
+  border-right: 2px dashed rgba(27, 30, 34, 0.35);
+  transform: rotate(-3deg);
+}
+
+.overlay-title > * {
+  position: relative;
+  z-index: 1;
+}
+
 .game-title {
   margin: 0;
   font-family: var(--font-display);
@@ -220,22 +283,28 @@ body {
 
 .game-title span {
   display: block;
+  text-decoration: underline dashed var(--stitch) 4px;
+  text-underline-offset: 12px;
 }
 
 .title-lead {
-  margin: 16px 0 22px;
+  margin: 20px 0 22px;
   max-width: 30em;
-  font-size: clamp(12px, 2cqw, 20px);
-  font-weight: 600;
+  font-family: var(--font-hand);
+  font-size: clamp(13px, 2cqw, 20px);
+  font-weight: 700;
   line-height: 1.75;
   color: var(--ink);
+  transform: rotate(-0.4deg);
 }
 
 .title-meta {
   margin: 18px 0 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font-hand);
+  font-size: 14px;
+  font-weight: 700;
   color: var(--ink-soft);
+  transform: rotate(-0.4deg);
 }
 
 /* -------------------------------------------------------------- buttons */
@@ -301,10 +370,58 @@ body {
   padding: 7px 14px;
 }
 
+/* Menu buttons on title, select, pause and result read as stitched paper
+   tags. The green way-forward button keeps its signal colour; only its
+   stitching turns pale. Focus keeps the vermilion outline. */
+.overlay-title .btn,
+.overlay-select .btn,
+.overlay-center .btn {
+  font-family: var(--font-hand);
+  background-color: var(--parchment-light);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(27, 30, 34, 0.03) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(27, 30, 34, 0.024) 0 1px, transparent 1px 5px);
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -6px;
+}
+
+.overlay-title .btn:hover,
+.overlay-select .btn:hover,
+.overlay-center .btn:hover {
+  background-color: var(--paper);
+}
+
+.overlay-title .btn-primary,
+.overlay-select .btn-primary,
+.overlay-center .btn-primary {
+  background-color: var(--exit);
+  background-image: none;
+  outline-color: rgba(244, 245, 238, 0.75);
+}
+
+.overlay-title .btn-primary:hover,
+.overlay-select .btn-primary:hover,
+.overlay-center .btn-primary:hover {
+  background-color: var(--exit-dark);
+}
+
+.menu-buttons .btn:nth-child(odd) {
+  transform: rotate(-0.35deg);
+}
+
+.menu-buttons .btn:nth-child(even) {
+  transform: rotate(0.3deg);
+}
+
 /* ---------------------------------------------------------- level select */
 
 .overlay-select.overlay-select-reverse {
-  background: rgba(27, 30, 34, 0.96);
+  background-color: rgba(33, 30, 24, 0.97);
+  background-image:
+    radial-gradient(ellipse 220px 120px at 92% 6%, rgba(201, 185, 141, 0.1) 0 62%, transparent 63%),
+    radial-gradient(ellipse 180px 140px at 4% 96%, rgba(201, 185, 141, 0.08) 0 62%, transparent 63%),
+    repeating-linear-gradient(0deg, rgba(234, 223, 192, 0.035) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(234, 223, 192, 0.028) 0 1px, transparent 1px 5px);
   color: var(--enamel);
 }
 
@@ -318,7 +435,12 @@ body {
   display: flex;
   flex-direction: column;
   padding: 3.2% 4.5%;
-  background: rgba(227, 229, 218, 0.94);
+  background-color: rgba(234, 223, 192, 0.97);
+  background-image:
+    radial-gradient(ellipse 220px 120px at 94% 4%, rgba(124, 106, 69, 0.16) 0 62%, transparent 63%),
+    radial-gradient(ellipse 180px 140px at 2% 98%, rgba(124, 106, 69, 0.13) 0 62%, transparent 63%),
+    repeating-linear-gradient(0deg, rgba(27, 30, 34, 0.03) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(27, 30, 34, 0.024) 0 1px, transparent 1px 5px);
   overflow-y: auto;
 }
 
@@ -331,15 +453,21 @@ body {
 
 .select-head h2 {
   margin: 0;
-  font-size: clamp(20px, 3.8cqw, 40px);
+  font-family: var(--font-hand);
+  font-size: clamp(22px, 3.8cqw, 40px);
   font-weight: 900;
   color: var(--ink);
+  transform: rotate(-1deg);
+  text-decoration: underline dashed var(--stitch) 3px;
+  text-underline-offset: 7px;
 }
 
 .tabs {
   display: flex;
   border: 2.5px solid var(--ink);
-  background: var(--enamel);
+  background: var(--parchment-light);
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -6px;
 }
 
 .tab {
@@ -348,8 +476,9 @@ body {
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
+  font-family: var(--font-hand);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 16px;
   padding: 8px 24px;
   cursor: pointer;
 }
@@ -374,33 +503,11 @@ body {
   outline-offset: -3px;
 }
 
-.perfect-badges {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-  flex-wrap: wrap;
-}
-
-.badge {
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border: 2px solid var(--enamel-mid);
-  color: var(--enamel-mid);
-  background: var(--enamel);
-}
-
-.badge-on {
-  border-color: var(--ink);
-  color: var(--ink);
-  background: var(--amber-light);
-}
-
 .select-note {
   margin: 8px 0 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font-hand);
+  font-size: 14px;
+  font-weight: 700;
   color: var(--vermilion);
 }
 
@@ -414,24 +521,33 @@ body {
 .route-plate {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-height: 210px;
   margin: 10px 0 8px;
   border: 3px solid var(--ink);
+  outline: 2px dashed var(--stitch);
+  outline-offset: -10px;
   background:
-    linear-gradient(rgba(27, 30, 34, 0.13) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(27, 30, 34, 0.13) 1px, transparent 1px),
-    var(--paper);
-  background-size: 9% 13%, 9% 13%, auto;
-  background-position: 0 0, 0 0, 0 0;
+    radial-gradient(ellipse 200px 110px at 90% 8%, rgba(124, 106, 69, 0.15) 0 62%, transparent 63%),
+    radial-gradient(ellipse 160px 120px at 5% 94%, rgba(124, 106, 69, 0.12) 0 62%, transparent 63%),
+    linear-gradient(rgba(124, 106, 69, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 106, 69, 0.22) 1px, transparent 1px),
+    repeating-linear-gradient(0deg, rgba(27, 30, 34, 0.028) 0 1px, transparent 1px 4px),
+    var(--parchment-light);
+  background-size: auto, auto, 9% 13%, 9% 13%, auto, auto;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
 }
 
 .route-reverse {
   background:
-    linear-gradient(rgba(227, 229, 218, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(227, 229, 218, 0.14) 1px, transparent 1px),
-    var(--ink);
-  background-size: 9% 13%, 9% 13%, auto;
+    radial-gradient(ellipse 200px 110px at 10% 8%, rgba(201, 185, 141, 0.1) 0 62%, transparent 63%),
+    radial-gradient(ellipse 160px 120px at 95% 94%, rgba(201, 185, 141, 0.08) 0 62%, transparent 63%),
+    linear-gradient(rgba(201, 185, 141, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 185, 141, 0.2) 1px, transparent 1px),
+    repeating-linear-gradient(0deg, rgba(234, 223, 192, 0.032) 0 1px, transparent 1px 4px),
+    var(--parchment-dark);
+  background-size: auto, auto, 9% 13%, 9% 13%, auto, auto;
   border-color: var(--enamel-mid);
+  outline-color: var(--stitch-light);
 }
 
 .route-lines {
@@ -482,6 +598,8 @@ body {
   padding: 0.22em 0.7em;
   white-space: nowrap;
   pointer-events: none;
+  outline: 1.5px dashed rgba(244, 245, 238, 0.8);
+  outline-offset: -5px;
 }
 
 .route-start {
@@ -495,6 +613,8 @@ body {
   padding: 0.12em 0.55em;
   white-space: nowrap;
   pointer-events: none;
+  outline: 1.5px dashed rgba(244, 245, 238, 0.8);
+  outline-offset: -4px;
 }
 
 /* Each stage is a small enamel plate pinned on the route, tilted a
@@ -510,16 +630,21 @@ body {
   justify-content: center;
   gap: 0;
   width: clamp(50px, 7.8cqw, 96px);
-  padding: 0.32em 0.2em 0.42em;
+  padding: 0.42em 0.2em 0.5em;
   border: 2.5px solid var(--ink);
-  background: var(--enamel);
+  background-color: var(--parchment);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(27, 30, 34, 0.03) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(27, 30, 34, 0.024) 0 1px, transparent 1px 5px);
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -5px;
   color: var(--ink);
   cursor: pointer;
   z-index: 1;
 }
 
 .level-btn:hover {
-  background: var(--paper);
+  background-color: var(--parchment-light);
   z-index: 2;
 }
 
@@ -530,7 +655,9 @@ body {
 }
 
 .level-selected {
-  background: var(--ink);
+  background-color: var(--ink);
+  background-image: none;
+  outline-color: var(--stitch-light);
   color: var(--paper);
   transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1.18);
   box-shadow: 0 0 0 3px var(--vermilion);
@@ -538,23 +665,25 @@ body {
 }
 
 .level-selected:hover {
-  background: var(--ink);
+  background-color: var(--ink);
 }
 
 .level-reverse {
-  background: var(--ink-soft);
+  background-color: var(--parchment-ink);
   color: var(--paper);
   border-color: var(--enamel-mid);
+  outline-color: var(--stitch-light);
 }
 
 .level-reverse:hover {
-  background: #484e57;
+  background-color: #37332a;
 }
 
 .level-reverse.level-selected {
-  background: var(--paper);
+  background-color: var(--parchment-light);
   color: var(--ink);
   border-color: var(--ink);
+  outline-color: var(--stitch);
 }
 
 /* Cleared places carry a green strip along the top, like a checked stop. */
@@ -570,28 +699,28 @@ body {
 
 .level-locked {
   cursor: not-allowed;
-  color: var(--enamel-mid);
+  color: #9a8c66;
   background: repeating-linear-gradient(
     -45deg,
-    var(--enamel) 0 10px,
-    var(--enamel-dim) 10px 20px
+    var(--parchment) 0 10px,
+    var(--parchment-deep) 10px 20px
   );
 }
 
 .level-locked:hover {
   background: repeating-linear-gradient(
     -45deg,
-    var(--enamel) 0 10px,
-    var(--enamel-dim) 10px 20px
+    var(--parchment) 0 10px,
+    var(--parchment-deep) 10px 20px
   );
 }
 
 .level-reverse.level-locked {
-  color: #7d838d;
+  color: #8d8271;
   background: repeating-linear-gradient(
     -45deg,
-    var(--ink-soft) 0 10px,
-    #31363e 10px 20px
+    var(--parchment-ink) 0 10px,
+    #17150f 10px 20px
   );
 }
 
@@ -604,9 +733,10 @@ body {
 }
 
 .level-stars {
-  font-size: clamp(10px, 1.5cqw, 16px);
+  font-size: clamp(9px, 1.15cqw, 13px);
   letter-spacing: 2px;
   line-height: 1.1;
+  opacity: 0.8;
 }
 
 .star-on {
@@ -623,7 +753,8 @@ body {
 }
 
 .level-state {
-  font-size: clamp(9px, 1.15cqw, 12px);
+  font-family: var(--font-hand);
+  font-size: clamp(10px, 1.2cqw, 13px);
   font-weight: 700;
   color: var(--ink-soft);
   line-height: 1.25;
@@ -646,24 +777,6 @@ body {
   color: #2fa35c;
 }
 
-.level-perfect {
-  font-family: var(--font-display);
-  font-size: clamp(8px, 1cqw, 11px);
-  font-weight: 600;
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.level-selected .level-perfect,
-.level-reverse .level-perfect {
-  color: var(--enamel-dim);
-}
-
-.level-reverse.level-selected .level-perfect {
-  color: var(--ink-soft);
-}
-
 .select-foot {
   display: flex;
   align-items: center;
@@ -673,17 +786,29 @@ body {
 .notice {
   flex: 1;
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font-hand);
+  font-size: 14px;
+  font-weight: 700;
   color: var(--ink);
 }
 
+.overlay-select-reverse .notice {
+  color: var(--enamel);
+}
+
+/* The star record sits quietly in the corner; it is not a score to chase. */
 .select-total {
   font-family: var(--font-display);
-  font-weight: 800;
-  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--stitch);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.overlay-select-reverse .select-total {
+  color: var(--stitch-light);
 }
 
 /* ---------------------------------------------------------------- panels */
@@ -706,6 +831,38 @@ body {
   font-weight: 900;
 }
 
+/* Pause and result panels are torn parchment sheets, stitched inside the
+   edge and tilted a fraction. The help panel keeps its enamel plate. */
+.overlay-center .panel {
+  background-color: var(--parchment);
+  background-image:
+    radial-gradient(ellipse 180px 100px at 90% 6%, rgba(124, 106, 69, 0.17) 0 62%, transparent 63%),
+    radial-gradient(ellipse 150px 120px at 4% 96%, rgba(124, 106, 69, 0.14) 0 62%, transparent 63%),
+    repeating-linear-gradient(0deg, rgba(27, 30, 34, 0.03) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(27, 30, 34, 0.024) 0 1px, transparent 1px 5px);
+  outline: 2px dashed var(--stitch);
+  outline-offset: -11px;
+  transform: rotate(-0.4deg);
+  clip-path: polygon(
+    0.6% 1.6%, 22% 0.3%, 55% 1.1%, 84% 0.2%, 99.4% 1.8%,
+    99% 30%, 99.7% 62%, 99.2% 96.8%, 70% 99.3%, 38% 98.6%,
+    12% 99.5%, 0.5% 97.6%, 0.1% 64%, 0.7% 32%
+  );
+}
+
+.overlay-center .panel-result {
+  transform: rotate(0.35deg);
+}
+
+.overlay-center .panel:has(.result-kicker-lose) {
+  transform: rotate(-0.6deg);
+}
+
+.overlay-center .panel h2 {
+  font-family: var(--font-hand);
+  letter-spacing: 0.02em;
+}
+
 .panel .menu-buttons {
   width: 100%;
   margin-top: 16px;
@@ -714,8 +871,9 @@ body {
 .panel-sub {
   margin: 4px 0 0;
   color: var(--ink-soft);
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-hand);
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.7;
 }
 
@@ -724,7 +882,8 @@ body {
   align-items: center;
   gap: 12px;
   margin-top: 18px;
-  font-size: 14px;
+  font-family: var(--font-hand);
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -817,8 +976,13 @@ kbd {
 
 .result-kicker {
   margin: 0;
-  font-size: 15px;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.result-title {
   color: var(--exit);
 }
 
@@ -826,39 +990,34 @@ kbd {
   color: var(--vermilion);
 }
 
+/* Stars are a small record under the headline, not the headline. */
 .result-stars {
-  font-size: 64px;
-  line-height: 1.15;
-  letter-spacing: 10px;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: 8px;
+  opacity: 0.85;
 }
 
 .result-star {
   display: inline-block;
-  animation: star-pop 0.45s ease both;
 }
 
-@keyframes star-pop {
-  from {
-    transform: scale(0.2) rotate(-30deg);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1) rotate(0);
-    opacity: 1;
-  }
+.result-star:nth-child(1) {
+  transform: rotate(-8deg);
 }
 
-.perfect-banner {
-  margin: 6px auto 0;
-  display: table;
-  padding: 4px 22px;
-  background: var(--exit);
-  border: 2.5px solid var(--ink);
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--paper);
+.result-star:nth-child(3) {
+  transform: rotate(8deg);
+}
+
+/* A quiet handwritten aside when the escape took few throws. */
+.perfect-note {
+  margin: 2px 0 0;
+  font-family: var(--font-hand);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  transform: rotate(-1deg);
 }
 
 .unlock-banner {
@@ -866,30 +1025,22 @@ kbd {
   display: table;
   padding: 6px 18px;
   border: 2.5px solid var(--ink);
-  background: var(--paper);
+  background: var(--parchment-light);
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -5px;
+  font-family: var(--font-hand);
   font-weight: 800;
   color: var(--ink);
+  transform: rotate(-0.6deg);
 }
 
-.result-stats {
-  display: flex;
-  justify-content: center;
-  gap: 34px;
-  margin: 18px 0 4px;
-}
-
-.result-stats dt {
-  font-size: 11px;
+/* Throw count and record in one small handwritten line. */
+.result-note {
+  margin: 14px 0 0;
+  font-family: var(--font-hand);
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-soft);
-}
-
-.result-stats dd {
-  margin: 2px 0 0;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 
 .lose-title {
@@ -960,14 +1111,118 @@ kbd {
   .help-columns {
     grid-template-columns: 1fr;
   }
-  .level-perfect {
-    display: none;
-  }
   .toolbar-hint {
     display: none;
   }
+}
+
+/* Small stage: the title sheet takes the width so text stays readable,
+   panels tighten, and the route plate keeps its shape by scrolling. */
+@container (max-width: 620px) {
+  .overlay-title {
+    padding: 3% 7%;
+  }
+  .overlay-title::before {
+    left: 2%;
+    width: 96%;
+  }
+  .overlay-title::after {
+    left: 38%;
+    width: 84px;
+    height: 18px;
+  }
+  .game-title {
+    font-size: clamp(30px, 9cqw, 46px);
+  }
+  .title-lead {
+    margin: 12px 0 14px;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .overlay-title .menu-buttons {
+    width: min(320px, 86%);
+    gap: 7px;
+  }
+  .overlay-title .btn,
+  .overlay-center .btn {
+    font-size: 14px;
+    padding: 0.45em 1em;
+  }
+  .title-meta {
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .panel {
+    padding: 18px 16px;
+  }
+  .overlay-center .panel h2 {
+    font-size: 24px;
+  }
+  .panel .menu-buttons {
+    gap: 7px;
+    margin-top: 12px;
+  }
+  .volume-row {
+    margin-top: 12px;
+    font-size: 13px;
+  }
   .result-stars {
-    font-size: 46px;
+    font-size: 24px;
+  }
+  .overlay-select {
+    padding: 2.4% 3.4%;
+  }
+  .select-head {
+    gap: 10px;
+  }
+  .select-head h2 {
+    font-size: 21px;
+  }
+  .tab {
+    padding: 5px 14px;
+    font-size: 14px;
+  }
+  .select-note {
+    font-size: 12px;
+  }
+  .route-plate {
+    min-height: 0;
+    margin: 7px 0 6px;
+  }
+  .level-btn {
+    width: 44px;
+    padding: 0.24em 0.1em 0.3em;
+  }
+  .level-number {
+    font-size: 17px;
+  }
+  .level-stars {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+  .level-state {
+    font-size: 9px;
+  }
+  .route-exit {
+    font-size: 10px;
+  }
+  .route-start {
+    font-size: 8px;
+  }
+  .notice {
+    font-size: 12px;
+  }
+  .select-foot .btn-small {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-buttons .btn,
+  .overlay-center .panel,
+  .select-head h2 {
+    transform: none;
   }
 }
 
@@ -992,20 +1247,14 @@ kbd {
   box-shadow: inset 0 0 0 2px var(--vermilion);
 }
 
-.overlay-select-reverse .badge {
-  background: transparent;
-  color: #565d66;
-  border-color: #565d66;
-}
-
-.overlay-select-reverse .badge-on {
-  background: var(--amber-light);
-  color: var(--ink);
-  border-color: var(--ink);
-}
-
 .overlay-select-reverse .btn-small {
-  background: transparent;
+  background-color: transparent;
+  background-image: none;
   color: var(--enamel);
   border-color: var(--enamel-mid);
+  outline-color: var(--stitch-light);
+}
+
+.overlay-select-reverse .tabs {
+  outline-color: var(--stitch-light);
 }

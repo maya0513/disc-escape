@@ -8,7 +8,6 @@ import {
   type PlayerState,
   type SolidState,
 } from "./engine.ts";
-import { starsFor } from "./rules.ts";
 import type { DecorCell } from "./types.ts";
 
 /**
@@ -2602,29 +2601,19 @@ function drawHud(
   hud: HudInfo,
   frame: number,
 ): void {
-  // Throw counter plate, top left.
-  plate(ctx, 12, 12, 208, 54, ENAMEL, INK, 2.5);
+  // Throw counter, top left: a small quiet plate. The count is a record,
+  // not a budget, so no limit, stars or colour change ride along with it.
+  plate(ctx, 12, 12, 104, 40, ENAMEL, INK, 2.5);
   drawDiscRing(
-    ctx, 40, 39, 13,
+    ctx, 34, 32, 11,
     game.reverse ? INK : ULTRAMARINE,
     frame * 0.12, 1, game.reverse ? PAPER : INK,
   );
-  const withinPerfect = game.throws <= game.perfectLimit;
   ctx.fillStyle = INK;
-  ctx.font = `800 23px ${FONT_DISPLAY}`;
-  ctx.fillText(`${game.throws}`, 66, 42);
-  ctx.fillStyle = withinPerfect ? EXIT_GREEN : VERMILION;
-  ctx.font = `700 15px ${FONT_DISPLAY}`;
-  ctx.fillText(`/ ${game.perfectLimit} PERFECT`, 66 + String(game.throws).length * 14 + 6, 42);
-  const projected = starsFor(game.throws, game.perfectLimit);
-  for (let i = 0; i < 3; i++) {
-    drawStar(ctx, 78 + i * 24, 57, 8, i < projected);
-  }
-  if (withinPerfect && game.status === "playing") {
-    ctx.fillStyle = EXIT_GREEN;
-    ctx.font = `700 11px ${FONT_JP}`;
-    ctx.fillText("PERFECT圏内", 146, 61);
-  }
+  ctx.font = `700 12px ${FONT_JP}`;
+  ctx.fillText("投擲", 54, 28);
+  ctx.font = `600 17px ${FONT_DISPLAY}`;
+  ctx.fillText(`${game.throws}`, 54, 46);
 
   // Level label: an ink tab at the top centre.
   const label = game.reverse
