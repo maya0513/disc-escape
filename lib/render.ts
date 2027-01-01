@@ -1692,7 +1692,6 @@ function limb(
   color: string,
   light: string,
   outline: string,
-  trim: string,
 ): void {
   segment(ctx, from, joint, width + 4.5, outline);
   segment(ctx, joint, to, width * 0.8 + 4.5, outline);
@@ -1799,8 +1798,8 @@ function drawFigure(
       options.discColor, options.frame * 0.08, 0.95, options.discDetail,
     );
   }
-  limb(ctx, hipFar, p.kneeFar, p.footFar, 13.5 * bulk, style.suitFar, style.suit, style.outline, style.trim);
-  limb(ctx, shoulderFar, p.elbowFar, p.handFar, 11 * bulk, style.suitFar, style.suit, style.outline, style.trim);
+  limb(ctx, hipFar, p.kneeFar, p.footFar, 13.5 * bulk, style.suitFar, style.suit, style.outline);
+  limb(ctx, shoulderFar, p.elbowFar, p.handFar, 11 * bulk, style.suitFar, style.suit, style.outline);
 
   // Torso: a broad tapered shell with a flat fill and an ink outline.
   const torsoTop = p.chest[1] - 7;
@@ -1866,8 +1865,8 @@ function drawFigure(
     flatLine(ctx, sx - 6, sy + 4, sx + 8, sy + 3, style.trim, 1.6);
   }
 
-  limb(ctx, hipNear, p.kneeNear, p.footNear, 14 * bulk, style.suit, style.suitLight, style.outline, style.trim);
-  limb(ctx, shoulderNear, p.elbowNear, p.handNear, 11.5 * bulk, style.suit, style.suitLight, style.outline, style.trim);
+  limb(ctx, hipNear, p.kneeNear, p.footNear, 14 * bulk, style.suit, style.suitLight, style.outline);
+  limb(ctx, shoulderNear, p.elbowNear, p.handNear, 11.5 * bulk, style.suit, style.suitLight, style.outline);
   for (const foot of [p.footNear, p.footFar]) {
     ctx.fillStyle = style.suitFar;
     ctx.strokeStyle = style.outline;
