@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createGame, visibleHelps } from "../lib/engine.ts";
+import { createGame, resetGame, stepGame, visibleHelps } from "../lib/engine.ts";
 import { mirrorLevel } from "../lib/mirror.ts";
 import { checkRoute } from "../lib/route-check.ts";
 import { perfectLimit } from "../lib/rules.ts";
 import { validateLevel } from "../lib/validate.ts";
-import { loadBase } from "./helpers.ts";
+import { input, loadBase } from "./helpers.ts";
 
 // Camera bounds and start/goal origins from the layout specification.
 const BOUNDS: [number, number, number, number][] = [
@@ -96,5 +96,98 @@ describe("all 30 internal levels", () => {
     expect(visibleHelps(game)).toEqual([]);
     const normal = createGame(loadBase(1), 1);
     expect(visibleHelps(normal).length).toBeGreaterThan(0);
+  });
+});
+
+describe("all 30 internal levels under simulation", () => {
+  it("spawns safely and stays put when left alone", () => {
+    for (let internal = 1; internal <= 30; internal++) {
+      const game = createGame(loadBase(internal > 15 ? internal - 15 : internal), internal);
+      for (let frame = 0; frame < 600; frame++) stepGame(game, input());
+      expect(game.status, `level ${internal} idle status`).toBe("playing");
+      expect(game.player.grounded, `level ${internal} idle grounded`).toBe(true);
+      expect(Number.isFinite(game.player.x + game.player.y)).toBe(true);
+    }
+  });
+
+  for (const first of [1, 11, 21]) {
+   it(`runs a fixed input script deterministically without NaN state (levels ${first}-${first + 9})`, () => {
+    const script = (frame: number) =>
+      input({
+        left: frame % 120 >= 60,
+        right: frame % 120 < 60,
+        up: frame % 45 < 12,
+        down: frame % 90 >= 80,
+        attack: frame % 37 === 0,
+      });
+    const run = (internal: number) => {
+      const game = createGame(loadBase(internal > 15 ? internal - 15 : internal), internal);
+      let finite = true;
+      for (let frame = 0; frame < 600; frame++) {
+        stepGame(game, script(frame));
+        const bodies = [game.player, ...game.enemies, ...game.discs];
+        for (const body of bodies) {
+          if (!Number.isFinite(body.x + body.y)) finite = false;
+        }
+      }
+      expect(finite, `level ${internal} finite state`).toBe(true);
+      return JSON.stringify({
+        status: game.status,
+        throws: game.throws,
+        player: [game.player.x, game.player.y, game.player.mode],
+        enemies: game.enemies.map((e) => [e.x, e.y, e.mode]),
+        doors: game.doors.map((d) => d.state),
+        switches: game.switches.map((s) => s.activated),
+      });
+    };
+    for (let internal = first; internal < first + 10; internal++) {
+      expect(run(internal), `level ${internal} deterministic`).toBe(run(internal));
+    }
+   });
+  }
+
+  it("recovers the disc after a throw from the start and resets cleanly", () => {
+    for (let internal = 1; internal <= 30; internal++) {
+      const base = loadBase(internal > 15 ? internal - 15 : internal);
+      const game = createGame(base, internal);
+      stepGame(game, input({ attack: true }));
+      expect(game.throws, `level ${internal} start throw`).toBe(1);
+      let frames = 0;
+      while (!game.player.canShoot && frames < 240 && game.status === "playing") {
+        stepGame(game, input());
+        frames += 1;
+      }
+      // Catch, return timeout, or the 150-frame recovery: the disc must
+      // never stay lost, or the level could soft-lock.
+      expect(game.player.canShoot, `level ${internal} disc recovery`).toBe(true);
+      const reset = resetGame(game, base);
+      expect(reset.frame).toBe(0);
+      expect(reset.throws).toBe(0);
+      expect(reset.status).toBe("playing");
+      expect(reset.player.x).toBe(createGame(base, internal).player.x);
+    }
+  });
+
+  it("keeps every entity inside the camera bounds and pairs switches to doors", () => {
+    for (let internal = 1; internal <= 30; internal++) {
+      const game = createGame(loadBase(internal > 15 ? internal - 15 : internal), internal);
+      const { data } = game;
+      const bounds = data.cameraBounds;
+      const entities = [
+        data.start, ...data.goals, ...data.switches,
+        ...data.doors, ...data.enemies, ...data.bonuses,
+      ];
+      for (const entity of entities) {
+        expect(entity.x, `level ${internal} entity x`).toBeGreaterThanOrEqual(bounds.left - 90);
+        expect(entity.x, `level ${internal} entity x`).toBeLessThanOrEqual(bounds.right + 90);
+        expect(entity.y, `level ${internal} entity y`).toBeGreaterThanOrEqual(bounds.top - 90);
+        expect(entity.y, `level ${internal} entity y`).toBeLessThanOrEqual(bounds.bottom + 90);
+      }
+      // Mirroring must keep the switch/door pairing validateLevel checked
+      // on the base data.
+      const doorKeys = data.doors.map((d) => d.meca).sort();
+      const switchKeys = data.switches.map((s) => s.meca).sort();
+      expect(doorKeys, `level ${internal} meca pairing`).toEqual(switchKeys);
+    }
   });
 });
