@@ -372,6 +372,21 @@ export class PressBuffer {
       }
     }
 
+    if (
+      !frozen && result.up && !prev.up && result.attack && !prev.attack
+    ) {
+      // Jump resolves before attack on the ground, which would swallow a
+      // simultaneous attack press; hold it one step so it becomes the
+      // air throw it was paired with.
+      result.attack = false;
+      this.attack = {
+        pressFrame: frame,
+        deadline: frame + BUFFER_WINDOW_FRAMES,
+        windowFrames: BUFFER_WINDOW_FRAMES,
+        intent: "attack",
+      };
+    }
+
     if (jumpFired) {
       // The engine checks down before jump on the ground, so a landing
       // crouch/slide must not swallow a buffered jump firing this step.

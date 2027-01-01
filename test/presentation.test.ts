@@ -267,6 +267,16 @@ describe("press buffer", () => {
     expect(second.attack).toBe(true);
   });
 
+  it("holds a simultaneous attack one step so it throws from the jump", () => {
+    const buffer = new PressBuffer();
+    const both = { ...NO_INPUT, up: true, attack: true };
+    const first = buffer.apply(both, 11, ready({ jump: true, attackThrow: true, attackAny: true }));
+    expect(first.up).toBe(true);
+    expect(first.attack).toBe(false);
+    const second = buffer.apply(NO_INPUT, 12, ready({ attackThrow: true, attackAny: true }), false, first);
+    expect(second.attack).toBe(true);
+  });
+
   it("stretches deadlines during a door cutscene, up to the cap", () => {
     const buffer = new PressBuffer();
     buffer.press("jump", 0);
