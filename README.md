@@ -20,6 +20,10 @@ Arrow keys or WASD move, up jumps (twice for a double jump), down
 crouches or slides, and space throws the disc or slashes up close.
 Crouching or sliding and pressing space throws diagonally upward.
 `R` restarts, `Esc`/`P` pauses, `M` mutes, and `F` toggles fullscreen.
+Presses that arrive slightly too early — a jump just before landing, an
+attack just before the disc returns, down just before touchdown, or any
+action during a door cutscene — are remembered for a few frames and fire
+as soon as they can take effect, so fast play is not dropped.
 
 Clearing a level unlocks the next one. Stars depend on the throw count
 against each level's PERFECT limit; melee attacks do not count as
