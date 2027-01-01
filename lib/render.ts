@@ -98,7 +98,7 @@ interface Particle {
   color: string;
   gravity: number;
   drag: number;
-  shape: "spark" | "shard" | "dust" | "ring" | "glow";
+  shape: "spark" | "shard" | "dust" | "ring" | "dot";
   rotation: number;
   spin: number;
 }
@@ -107,7 +107,7 @@ export class Particles {
   private items: Particle[] = [];
   shake = 0;
   flash = 0;
-  flashColor = "255,255,255";
+  flashColor = "244,245,238";
 
   clear(): void {
     this.items = [];
@@ -168,7 +168,7 @@ export class Particles {
         life,
         maxLife: life,
         size: 3 + Math.random() * 6,
-        color: "148,197,220",
+        color: "120,124,114",
         gravity: -0.015,
         drag: 0.96,
         shape: "dust",
@@ -183,7 +183,7 @@ export class Particles {
     const p = game.player;
     if (game.status !== "playing") return;
     if (p.mode === "slide" && Math.abs(p.vx) > 4) {
-      this.burst(p.x - p.facing * 16, p.y - 4, 2, "125,211,252", 3.2, {
+      this.burst(p.x - p.facing * 16, p.y - 4, 2, "43,63,160", 3.2, {
         gravity: 0.22, size: 1.8,
       });
       if (Math.random() < 0.5) this.dust(p.x - p.facing * 20, p.y - 2, 1, 12);
@@ -197,8 +197,8 @@ export class Particles {
         const life = 9;
         this.add({
           x: disc.x, y: disc.y, vx: 0, vy: 0, life, maxLife: life,
-          size: 7, color: disc.kind === "enemy" ? "251,113,133" : "103,232,249",
-          gravity: 0, drag: 1, shape: "glow", rotation: 0, spin: 0,
+          size: 4.5, color: disc.kind === "enemy" ? "214,58,31" : game.reverse ? "244,245,238" : "43,63,160",
+          gravity: 0, drag: 1, shape: "dot", rotation: 0, spin: 0,
         });
       }
     }
@@ -208,14 +208,14 @@ export class Particles {
     const { x, y } = event;
     switch (event.kind) {
       case "glassBreak":
-        this.burst(x, y, 26, "165,243,252", 6.5, { shape: "shard", size: 4.5, gravity: 0.42 });
-        this.burst(x, y, 10, "224,242,254", 3.5, { shape: "shard", size: 3 });
+        this.burst(x, y, 26, "140,160,155", 6.5, { shape: "shard", size: 4.5, gravity: 0.42 });
+        this.burst(x, y, 10, "27,30,34", 3.5, { shape: "shard", size: 3 });
         this.shake = Math.max(this.shake, 3);
         break;
       case "enemyDie":
-        this.burst(x, y - 46, 34, "251,146,60", 7, { gravity: 0.3 });
-        this.burst(x, y - 46, 16, "254,215,170", 4, { shape: "shard", size: 4 });
-        this.ring(x, y - 46, "251,146,60", 58);
+        this.burst(x, y - 46, 34, "214,58,31", 7, { gravity: 0.3 });
+        this.burst(x, y - 46, 16, "242,179,61", 4, { shape: "shard", size: 4 });
+        this.ring(x, y - 46, "214,58,31", 58);
         this.shake = Math.max(this.shake, 4);
         break;
       case "land":
@@ -225,64 +225,64 @@ export class Particles {
         this.dust(x, y - 2, 4, 22);
         break;
       case "doubleJump":
-        this.ring(x, y - 8, "103,232,249", 34);
-        this.burst(x, y - 6, 8, "103,232,249", 3, { gravity: 0.05 });
+        this.ring(x, y - 8, game.reverse ? "244,245,238" : "43,63,160", 34);
+        this.burst(x, y - 6, 8, game.reverse ? "244,245,238" : "43,63,160", 3, { gravity: 0.05 });
         break;
       case "switchActivate":
-        this.burst(x + 15, y + 15, 18, "74,222,128", 4.5, { gravity: 0.08 });
-        this.ring(x + 15, y + 15, "74,222,128", 44);
+        this.burst(x + 15, y + 15, 18, "10,124,66", 4.5, { gravity: 0.08 });
+        this.ring(x + 15, y + 15, "10,124,66", 44);
         break;
       case "bonusAim":
-        this.burst(x + 45, y - 40, 22, "196,181,253", 4, { gravity: -0.04 });
-        this.ring(x + 45, y - 40, "167,139,250", 52);
+        this.burst(x + 45, y - 40, 22, "43,63,160", 4, { gravity: -0.04 });
+        this.ring(x + 45, y - 40, "43,63,160", 52);
         break;
       case "bonusShield":
-        this.burst(x + 45, y - 40, 22, "125,211,252", 4, { gravity: -0.04 });
-        this.ring(x + 45, y - 40, "56,189,248", 52);
+        this.burst(x + 45, y - 40, 22, "10,124,66", 4, { gravity: -0.04 });
+        this.ring(x + 45, y - 40, "10,124,66", 52);
         break;
       case "shieldBlock":
-        this.ring(x, y - 38, "56,189,248", 62);
-        this.burst(x, y - 38, 14, "186,230,253", 4.5, { gravity: 0.05 });
+        this.ring(x, y - 38, "10,124,66", 62);
+        this.burst(x, y - 38, 14, "47,163,92", 4.5, { gravity: 0.05 });
         this.shake = Math.max(this.shake, 2.5);
         break;
       case "playerHurt":
-        this.burst(x, y - 40, 20, "248,113,113", 5.5, { gravity: 0.25 });
+        this.burst(x, y - 40, 20, "214,58,31", 5.5, { gravity: 0.25 });
         this.flash = 0.35;
-        this.flashColor = "220,38,38";
+        this.flashColor = "214,58,31";
         this.shake = Math.max(this.shake, 6);
         break;
       case "playerDie":
-        this.burst(x, y - 40, 44, game.reverse ? "248,250,252" : "103,232,249", 7, {
+        this.burst(x, y - 40, 44, game.reverse ? "244,245,238" : "43,63,160", 7, {
           gravity: 0.12,
         });
-        this.ring(x, y - 40, "248,113,113", 76);
+        this.ring(x, y - 40, "214,58,31", 76);
         this.flash = 0.4;
-        this.flashColor = "220,38,38";
+        this.flashColor = "214,58,31";
         this.shake = Math.max(this.shake, 7);
         break;
       case "goal":
         for (let i = 0; i < 3; i++) {
-          this.burst(x + 45, y + 45, 24, ["250,204,21", "74,222,128", "103,232,249"][i] ?? "250,204,21", 6, {
+          this.burst(x + 45, y + 45, 24, ["217,142,0", "10,124,66", "43,63,160"][i] ?? "217,142,0", 6, {
             gravity: 0.16,
           });
         }
-        this.ring(x + 45, y + 45, "250,204,21", 84);
+        this.ring(x + 45, y + 45, "10,124,66", 84);
         this.flash = 0.3;
-        this.flashColor = "250,204,21";
+        this.flashColor = "10,124,66";
         break;
       case "slash":
       case "enemySlash":
-        this.burst(x + game.player.facing * 34, y - 38, 6, "224,242,254", 3.4, { gravity: 0.05 });
+        this.burst(x + game.player.facing * 34, y - 38, 6, game.reverse ? "244,245,238" : "43,63,160", 3.4, { gravity: 0.05 });
         break;
       case "discBounce":
-        this.burst(x, y, 5, "186,230,253", 2.6, { gravity: 0.1, size: 1.7 });
+        this.burst(x, y, 5, "120,124,114", 2.6, { gravity: 0.1, size: 1.7 });
         break;
       case "doorOpening":
         this.dust(x, y + 42, 10, 70);
         this.shake = Math.max(this.shake, 2);
         break;
       case "doorOpen":
-        this.burst(x, y, 12, "74,222,128", 3, { gravity: 0.05 });
+        this.burst(x, y, 12, "10,124,66", 3, { gravity: 0.05 });
         break;
       default:
         break;
@@ -327,8 +327,8 @@ export class Particles {
         ctx.beginPath();
         ctx.arc(sx, sy, p.size * (1.6 - t * 0.6), 0, TAU);
         ctx.fill();
-      } else if (p.shape === "glow") {
-        ctx.fillStyle = `rgba(${p.color},${(t * 0.22).toFixed(3)})`;
+      } else if (p.shape === "dot") {
+        ctx.fillStyle = `rgba(${p.color},${(t * 0.55).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(sx, sy, p.size * t, 0, TAU);
         ctx.fill();
@@ -359,6 +359,35 @@ export class Particles {
 
 // ------------------------------------------------------------------- helpers
 
+/**
+ * Palette: an evacuation-route diagram printed on enamel plates.
+ * Signal colours keep one meaning each — green is the exit and everything
+ * already made safe, vermilion is the enemy and danger, amber is a switch
+ * or door that still needs attention, ultramarine is the hero and the
+ * hero's disc. See docs/art-direction.md.
+ */
+const ENAMEL = "#e3e5da";
+const ENAMEL_DIM = "#d4d7cb";
+const ENAMEL_MID = "#bfc4b4";
+const PAPER = "#f4f5ee";
+const INK = "#1b1e22";
+const INK_DARK = "#141619";
+const INK_SOFT = "#3b4048";
+const EXIT_GREEN = "#0a7c42";
+const EXIT_GREEN_LIGHT = "#2fa35c";
+const VERMILION = "#d63a1f";
+const VERMILION_DARK = "#9e2a16";
+const VERMILION_LIGHT = "#e86a4a";
+const AMBER = "#d98e00";
+const AMBER_LIGHT = "#f2b33d";
+const ULTRAMARINE = "#2b3fa0";
+const ULTRAMARINE_DARK = "#1d2c73";
+const ULTRAMARINE_LIGHT = "#5b6fc4";
+
+const FONT_JP =
+  '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
+const FONT_DISPLAY = `Archivo, ${FONT_JP}`;
+
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -375,6 +404,24 @@ function roundRectPath(
   ctx.arcTo(x, y + h, x, y, radius);
   ctx.arcTo(x, y, x + w, y, radius);
   ctx.closePath();
+}
+
+/** A flat enamel plate: square corners, one fill, one ink edge. */
+function plate(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  edge: string = INK,
+  edgeWidth = 2.5,
+): void {
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = edgeWidth;
+  ctx.strokeRect(x + edgeWidth / 2, y + edgeWidth / 2, w - edgeWidth, h - edgeWidth);
 }
 
 export function drawStar(
@@ -394,22 +441,15 @@ export function drawStar(
     else ctx.lineTo(px, py);
   }
   ctx.closePath();
-  if (filled) {
-    ctx.fillStyle = "#facc15";
-    ctx.shadowColor = "rgba(250,204,21,0.8)";
-    ctx.shadowBlur = 8;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  } else {
-    ctx.fillStyle = "rgba(100,116,139,0.35)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(148,163,184,0.7)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
+  ctx.fillStyle = filled ? AMBER : ENAMEL;
+  ctx.fill();
+  ctx.strokeStyle = filled ? INK : "rgba(27,30,34,0.45)";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
 }
 
-function glowLine(
+/** One flat line. Nothing in this renderer glows. */
+function flatLine(
   ctx: CanvasRenderingContext2D,
   x1: number,
   y1: number,
@@ -420,14 +460,11 @@ function glowLine(
 ): void {
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
-  ctx.lineCap = "round";
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 7;
+  ctx.lineCap = "square";
   ctx.beginPath();
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
   ctx.stroke();
-  ctx.shadowBlur = 0;
 }
 
 function decorRect(d: DecorCell): { x: number; y: number; w: number; h: number } {
@@ -441,30 +478,12 @@ function decorRect(d: DecorCell): { x: number; y: number; w: number; h: number }
 
 // ---------------------------------------------------------------- background
 
-function drawSky(ctx: CanvasRenderingContext2D, reverse: boolean, frame: number): void {
-  const gradient = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-  if (reverse) {
-    gradient.addColorStop(0, "#0b0714");
-    gradient.addColorStop(0.55, "#120a24");
-    gradient.addColorStop(1, "#05060f");
-  } else {
-    gradient.addColorStop(0, "#040816");
-    gradient.addColorStop(0.55, "#071126");
-    gradient.addColorStop(1, "#03050d");
-  }
-  ctx.fillStyle = gradient;
+function drawSky(ctx: CanvasRenderingContext2D, reverse: boolean): void {
+  ctx.fillStyle = reverse ? INK_DARK : ENAMEL;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  // Distant stars / city lights, fixed to the screen with a slow twinkle.
-  for (let i = 0; i < 90; i++) {
-    const x = hash2(i, 7) * VIEW_W;
-    const y = hash2(i, 13) * VIEW_H * 0.72;
-    const twinkle = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(frame * 0.05 + i * 1.7));
-    ctx.fillStyle = `rgba(186,230,253,${(twinkle * 0.5).toFixed(3)})`;
-    ctx.fillRect(x, y, hash2(i, 21) > 0.85 ? 2 : 1.2, 1.2);
-  }
 }
 
-/** One large background tile: towers, arches and lit windows in silhouette. */
+/** One background tile: flat city silhouettes, one step darker than the sky. */
 function drawBgTile(
   ctx: CanvasRenderingContext2D,
   d: DecorCell,
@@ -476,8 +495,14 @@ function drawBgTile(
   reverse: boolean,
 ): void {
   const seed = hashString(d.assetId);
-  const base = layer === "bg2" ? (reverse ? "#100a20" : "#071222") : reverse ? "#160f2c" : "#0b1a2e";
-  const rim = layer === "bg2" ? "rgba(56,189,248,0.10)" : "rgba(103,232,249,0.16)";
+  const base = reverse
+    ? layer === "bg2"
+      ? "#1e2126"
+      : "#262a31"
+    : layer === "bg2"
+      ? ENAMEL_DIM
+      : ENAMEL_MID;
+  const windowColor = reverse ? "rgba(244,245,238,0.16)" : "rgba(244,245,238,0.45)";
   const towers = 3 + Math.floor(seed * 3);
   for (let i = 0; i < towers; i++) {
     const t = hash2(Math.floor(seed * 997), i);
@@ -487,54 +512,18 @@ function drawBgTile(
     const ty = sy + h - th;
     ctx.fillStyle = base;
     ctx.fillRect(tx, ty, tw, th);
-    // Stepped crown and a thin antenna with a beacon.
     ctx.fillRect(tx + tw * 0.18, ty - 14, tw * 0.64, 14);
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(tx, ty + th);
-    ctx.lineTo(tx, ty);
-    ctx.lineTo(tx + tw, ty);
-    ctx.lineTo(tx + tw, ty + th);
-    ctx.stroke();
-    const antennaX = tx + tw / 2;
-    ctx.beginPath();
-    ctx.moveTo(antennaX, ty - 14);
-    ctx.lineTo(antennaX, ty - 40 - t * 26);
-    ctx.stroke();
-    ctx.fillStyle = "rgba(248,113,113,0.4)";
-    ctx.beginPath();
-    ctx.arc(antennaX, ty - 42 - t * 26, 2, 0, TAU);
-    ctx.fill();
-    // Lit windows.
+    flatLine(ctx, tx + tw / 2, ty - 14, tx + tw / 2, ty - 40 - t * 26, base, 3);
     const cols = Math.max(2, Math.floor(tw / 26));
     const rows = Math.max(3, Math.floor(th / 34));
+    ctx.fillStyle = windowColor;
     for (let cx = 0; cx < cols; cx++) {
       for (let cy = 0; cy < rows; cy++) {
-        if (hash2(Math.floor(tx) + cx * 17, Math.floor(ty) + cy * 29) > 0.62) {
-          ctx.fillStyle =
-            layer === "bg2" ? "rgba(125,211,252,0.10)" : "rgba(186,230,253,0.17)";
-          ctx.fillRect(tx + 7 + cx * ((tw - 14) / cols), ty + 12 + cy * ((th - 24) / rows), 5, 7);
+        if (hash2(Math.floor(tx) + cx * 17, Math.floor(ty) + cy * 29) > 0.7) {
+          ctx.fillRect(tx + 7 + cx * ((tw - 14) / cols), ty + 12 + cy * ((th - 24) / rows), 4, 6);
         }
       }
     }
-  }
-  // A faint ring in some tiles, echoing the disc motif. It sits behind the
-  // towers in value: a broken arc, never a full bright circle, so enemies
-  // and switches always read first.
-  if (seed > 0.78) {
-    const cx = sx + w * (0.3 + seed * 0.4);
-    const cy = sy + h * 0.34;
-    const r = 34 + seed * 34;
-    ctx.strokeStyle = layer === "bg2" ? "rgba(56,189,248,0.07)" : "rgba(103,232,249,0.10)";
-    ctx.lineWidth = layer === "bg2" ? 3 : 4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, seed * TAU, seed * TAU + TAU * 0.62);
-    ctx.stroke();
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.72, seed * TAU + 0.8, seed * TAU + 0.8 + TAU * 0.4);
-    ctx.stroke();
   }
 }
 
@@ -549,21 +538,23 @@ function drawParallaxLayer(
   const factorY = layer === "bg2" ? 0.18 : 0.34;
   const tiles = game.data.decor.filter((d) => d.layer === layer);
   if (tiles.length === 0) {
-    // Procedural skyline fallback for levels without this layer.
     const offset = -((camX * factorX) % 180);
     for (let i = -1; i < 6; i++) {
       const seedIndex = Math.floor(camX * factorX / 180) + i;
       const h = 150 + hash2(seedIndex, layer === "bg2" ? 3 : 5) * 220;
       const x = offset + i * 180;
-      ctx.fillStyle = layer === "bg2" ? "#071222" : "#0b1a2e";
+      ctx.fillStyle = game.reverse
+        ? layer === "bg2"
+          ? "#1e2126"
+          : "#262a31"
+        : layer === "bg2"
+          ? ENAMEL_DIM
+          : ENAMEL_MID;
       ctx.fillRect(x, VIEW_H - h, 128, h);
-      ctx.strokeStyle = "rgba(56,189,248,0.11)";
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(x, VIEW_H - h, 128, h);
+      ctx.fillStyle = game.reverse ? "rgba(244,245,238,0.16)" : "rgba(244,245,238,0.45)";
       for (let wy = 0; wy < 6; wy++) {
         for (let wx = 0; wx < 4; wx++) {
           if (hash2(seedIndex * 31 + wx, wy * 7) > 0.6) {
-            ctx.fillStyle = "rgba(186,230,253,0.14)";
             ctx.fillRect(x + 14 + wx * 28, VIEW_H - h + 18 + wy * 34, 6, 8);
           }
         }
@@ -589,6 +580,8 @@ function drawDecor(
   front: boolean,
   frame: number,
 ): void {
+  const dim = game.reverse ? "#22262d" : ENAMEL_DIM;
+  const mid = game.reverse ? "#2c313a" : ENAMEL_MID;
   for (const d of game.data.decor) {
     if (d.layer !== "cells") continue;
     if (front ? d.depth <= 0 : d.depth > 0) continue;
@@ -599,16 +592,12 @@ function drawDecor(
     const seed = hashString(d.assetId + d.id);
     const isReflection = d.assetId.includes("Reflet");
     if (isReflection) {
-      // Shimmering vertical streaks, like light on a polished floor.
       ctx.save();
-      ctx.globalAlpha = front ? 0.10 : 0.2;
+      ctx.globalAlpha = front ? 0.35 : 0.6;
+      ctx.fillStyle = mid;
       for (let i = 0; i < 7; i++) {
         const lx = sx + ((i + hash2(i, Math.floor(seed * 100))) / 7) * rect.w;
         const wobble = Math.sin(frame * 0.09 + i * 1.3 + seed * 9) * 3;
-        const grad = ctx.createLinearGradient(0, sy, 0, sy + rect.h);
-        grad.addColorStop(0, "rgba(103,232,249,0.55)");
-        grad.addColorStop(1, "rgba(103,232,249,0)");
-        ctx.fillStyle = grad;
         ctx.fillRect(lx + wobble, sy, 2.4, rect.h * (0.5 + hash2(i, 3) * 0.5));
       }
       ctx.restore();
@@ -617,14 +606,11 @@ function drawDecor(
     const variant = Math.floor(seed * 5);
     ctx.save();
     if (front) {
-      // Foreground pieces frame the scene; keep them translucent outlines so
-      // they never hide the player.
-      ctx.globalAlpha = 0.10;
-      ctx.strokeStyle = "rgba(56,189,248,0.6)";
+      ctx.globalAlpha = 0.1;
+      ctx.strokeStyle = game.reverse ? PAPER : INK;
       ctx.lineWidth = 3;
       if (variant % 2 === 0) {
         ctx.strokeRect(sx + 4, sy + 4, Math.min(rect.w - 8, 84), rect.h - 8);
-        glowLine(ctx, sx + 4, sy + 4, sx + 4, sy + rect.h - 4, "rgba(103,232,249,0.8)", 2);
       } else {
         ctx.beginPath();
         ctx.moveTo(sx + 6, sy + rect.h - 6);
@@ -635,86 +621,70 @@ function drawDecor(
       ctx.restore();
       continue;
     }
-    ctx.globalAlpha = 0.62;
     if (variant === 0) {
-      // Pillar with a lit spine.
       const w = Math.min(54, rect.w * 0.6);
       const x = sx + (rect.w - w) / 2;
-      ctx.fillStyle = "#071222";
+      ctx.fillStyle = dim;
       ctx.fillRect(x, sy, w, rect.h);
-      ctx.strokeStyle = "rgba(56,189,248,0.22)";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, sy, w, rect.h);
-      glowLine(ctx, x + w / 2, sy + 8, x + w / 2, sy + rect.h - 8, "rgba(103,232,249,0.3)", 2);
+      flatLine(ctx, x + w / 2, sy + 8, x + w / 2, sy + rect.h - 8, mid, 3);
+      ctx.fillStyle = mid;
       for (let y = sy + 26; y < sy + rect.h - 12; y += 44) {
-        ctx.fillStyle = "rgba(186,230,253,0.28)";
         ctx.fillRect(x + w / 2 - 5, y, 10, 3);
       }
     } else if (variant === 1) {
-      // Arch / doorway silhouette.
-      ctx.strokeStyle = "rgba(56,189,248,0.28)";
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = mid;
+      ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.moveTo(sx + 12, sy + rect.h);
       ctx.lineTo(sx + 12, sy + rect.h * 0.32);
       ctx.quadraticCurveTo(sx + rect.w / 2, sy - rect.h * 0.08, sx + rect.w - 12, sy + rect.h * 0.32);
       ctx.lineTo(sx + rect.w - 12, sy + rect.h);
       ctx.stroke();
-      ctx.fillStyle = "rgba(10,28,50,0.42)";
+      ctx.fillStyle = dim;
+      ctx.globalAlpha = 0.55;
       ctx.fillRect(sx + 18, sy + rect.h * 0.3, rect.w - 36, rect.h * 0.7);
+      ctx.globalAlpha = 1;
     } else if (variant === 2) {
-      // Wall panel with vents and status lights.
-      ctx.fillStyle = "#061120";
-      roundRectPath(ctx, sx + 6, sy + 10, rect.w - 12, Math.min(rect.h - 20, 150), 8);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(56,189,248,0.24)";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.fillStyle = dim;
+      ctx.fillRect(sx + 6, sy + 10, rect.w - 12, Math.min(rect.h - 20, 150));
+      ctx.strokeStyle = mid;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 6, sy + 10, rect.w - 12, Math.min(rect.h - 20, 150));
+      ctx.fillStyle = mid;
       for (let i = 0; i < 4; i++) {
-        ctx.fillStyle = "rgba(20,44,74,0.85)";
-        ctx.fillRect(sx + 20, sy + 28 + i * 18, rect.w - 40, 7);
+        ctx.fillRect(sx + 20, sy + 34 + i * 18, rect.w - 40, 7);
       }
       for (let i = 0; i < 3; i++) {
         const on = Math.sin(frame * 0.07 + seed * 20 + i * 2.1) > 0;
-        ctx.fillStyle = on ? "#4ade80" : "rgba(74,222,128,0.25)";
-        ctx.beginPath();
-        ctx.arc(sx + 24 + i * 18, sy + 22, 3.4, 0, TAU);
-        ctx.fill();
+        ctx.fillStyle = on ? EXIT_GREEN : mid;
+        ctx.fillRect(sx + 20 + i * 18, sy + 20, 8, 8);
       }
     } else if (variant === 3) {
-      // Diagonal truss.
-      ctx.strokeStyle = "rgba(56,189,248,0.2)";
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = mid;
+      ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(sx, sy + rect.h);
       ctx.lineTo(sx + rect.w, sy);
       ctx.moveTo(sx, sy);
       ctx.lineTo(sx + rect.w, sy + rect.h);
       ctx.stroke();
-      ctx.strokeStyle = "rgba(103,232,249,0.26)";
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 2;
       ctx.strokeRect(sx + 2, sy + 2, rect.w - 4, rect.h - 4);
     } else {
-      // Hanging light fixture.
       const cx = sx + rect.w / 2;
-      ctx.strokeStyle = "rgba(148,197,220,0.6)";
-      ctx.lineWidth = 2;
+      flatLine(ctx, cx, sy, cx, sy + 34, mid, 3);
+      ctx.fillStyle = game.reverse ? INK_SOFT : INK;
       ctx.beginPath();
-      ctx.moveTo(cx, sy);
-      ctx.lineTo(cx, sy + 34);
-      ctx.stroke();
-      const grad = ctx.createRadialGradient(cx, sy + 48, 2, cx, sy + 48, 74);
-      grad.addColorStop(0, "rgba(186,230,253,0.28)");
-      grad.addColorStop(1, "rgba(186,230,253,0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, sy + 48, 74, 0, TAU);
+      ctx.moveTo(cx - 20, sy + 52);
+      ctx.lineTo(cx - 8, sy + 34);
+      ctx.lineTo(cx + 8, sy + 34);
+      ctx.lineTo(cx + 20, sy + 52);
+      ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#e0f2fe";
+      ctx.fillStyle = AMBER_LIGHT;
       ctx.beginPath();
-      ctx.arc(cx, sy + 42, 6, 0, TAU);
+      ctx.arc(cx, sy + 56, 5, 0, TAU);
       ctx.fill();
-      glowLine(ctx, cx - 26, sy + 36, cx + 26, sy + 36, "rgba(103,232,249,0.9)", 3);
     }
     ctx.restore();
   }
@@ -741,7 +711,6 @@ function drawSolid(
   s: SolidState,
   camX: number,
   camY: number,
-  frame: number,
 ): void {
   const x = s.x - camX;
   const y = s.y - camY;
@@ -752,40 +721,32 @@ function drawSolid(
   const bottomExposed = !solidAt(game, s.cell[0], s.cell[1] + 1);
   const leftExposed = !solidAt(game, s.cell[0] - 1, s.cell[1]);
   const rightExposed = !solidAt(game, s.cell[0] + 1, s.cell[1]);
+  const block = game.reverse ? "#454b54" : INK;
+  const edge = game.reverse ? ENAMEL : PAPER;
 
   if (glass) {
-    // A pane, not a block: pale translucent fill, a bright frame, broad
-    // diagonal reflections, and an irregular fracture web spreading from
-    // one impact point near a corner.
+    // A pane, not a block: pale flat fill, an ink frame, one diagonal
+    // reflection band, and a fracture web from an off-centre impact point.
     const seed = hashString(s.id);
-    const grad = ctx.createLinearGradient(x, y, x + s.w, y + s.h);
-    grad.addColorStop(0, "rgba(207,250,254,0.34)");
-    grad.addColorStop(0.45, "rgba(125,211,252,0.14)");
-    grad.addColorStop(1, "rgba(56,189,248,0.26)");
-    ctx.fillStyle = grad;
+    ctx.fillStyle = game.reverse ? "rgba(90,112,106,0.55)" : "rgba(185,200,196,0.6)";
     ctx.fillRect(x, y, s.w, s.h);
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, s.w, s.h);
     ctx.clip();
-    // Two reflection bands sweeping across the pane.
-    for (const [offset, width, alpha] of [[0.08, 0.3, 0.16], [0.58, 0.12, 0.22]] as const) {
-      ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-      ctx.beginPath();
-      ctx.moveTo(x + s.w * offset, y + s.h);
-      ctx.lineTo(x + s.w * (offset + 0.34), y);
-      ctx.lineTo(x + s.w * (offset + 0.34 + width), y);
-      ctx.lineTo(x + s.w * (offset + width), y + s.h);
-      ctx.closePath();
-      ctx.fill();
-    }
-    // Fracture web: jittered radial cracks of uneven length from an
-    // off-centre impact point, joined by two broken concentric arcs.
+    ctx.fillStyle = "rgba(244,245,238,0.4)";
+    ctx.beginPath();
+    ctx.moveTo(x + s.w * 0.08, y + s.h);
+    ctx.lineTo(x + s.w * 0.42, y);
+    ctx.lineTo(x + s.w * 0.62, y);
+    ctx.lineTo(x + s.w * 0.28, y + s.h);
+    ctx.closePath();
+    ctx.fill();
     const ix = x + s.w * (0.24 + seed * 0.2);
     const iy = y + s.h * (0.3 + hash2(Math.floor(seed * 997), 5) * 0.25);
     const spokes = 7;
     const spokeEnds: [number, number][] = [];
-    ctx.strokeStyle = "rgba(240,249,255,0.66)";
+    ctx.strokeStyle = game.reverse ? "rgba(244,245,238,0.6)" : "rgba(27,30,34,0.55)";
     for (let i = 0; i < spokes; i++) {
       const jitter = (hash2(i * 13 + 1, Math.floor(seed * 331)) - 0.5) * 0.55;
       const angle = (i / spokes) * TAU + seed * 2.1 + jitter;
@@ -796,24 +757,23 @@ function drawSolid(
       const ex = ix + Math.cos(angle) * reach;
       const ey = iy + Math.sin(angle) * reach;
       spokeEnds.push([ex, ey]);
-      ctx.lineWidth = i % 3 === 0 ? 1.5 : 1;
+      ctx.lineWidth = i % 3 === 0 ? 1.6 : 1.1;
       ctx.beginPath();
       ctx.moveTo(ix, iy);
       ctx.lineTo(mx, my);
       ctx.lineTo(ex, ey);
       ctx.stroke();
-      // A short branch off the middle of longer cracks.
       if (reach > Math.min(s.w, s.h) * 0.62) {
         const branch = angle + (hash2(i, 9) > 0.5 ? 0.62 : -0.62);
-        ctx.lineWidth = 0.9;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(mx + Math.cos(branch) * reach * 0.3, my + Math.sin(branch) * reach * 0.3);
         ctx.stroke();
       }
     }
-    ctx.strokeStyle = "rgba(224,242,254,0.42)";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = game.reverse ? "rgba(244,245,238,0.4)" : "rgba(27,30,34,0.4)";
+    ctx.lineWidth = 1.1;
     for (const ringScale of [0.42, 0.72]) {
       ctx.beginPath();
       for (let i = 0; i < spokes; i++) {
@@ -826,125 +786,71 @@ function drawSolid(
       }
       ctx.stroke();
     }
-    // Impact point: a small bright chip.
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.fillStyle = game.reverse ? PAPER : INK;
     ctx.beginPath();
-    ctx.arc(ix, iy, 2.4, 0, TAU);
+    ctx.arc(ix, iy, 2.6, 0, TAU);
     ctx.fill();
     ctx.restore();
-    // Frame: outer bright edge plus a fainter inner line, like a set pane.
-    ctx.strokeStyle = "rgba(207,250,254,0.95)";
-    ctx.lineWidth = 2.4;
-    ctx.strokeRect(x + 1.2, y + 1.2, s.w - 2.4, s.h - 2.4);
-    ctx.strokeStyle = "rgba(165,243,252,0.4)";
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(x + 6, y + 6, s.w - 12, s.h - 12);
-    if (topExposed) glowLine(ctx, x, y + 1, x + s.w, y + 1, "rgba(240,249,255,0.98)", 3);
+    ctx.strokeStyle = game.reverse ? ENAMEL : INK;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x + 1.5, y + 1.5, s.w - 3, s.h - 3);
+    if (topExposed) {
+      ctx.fillStyle = edge;
+      ctx.fillRect(x, y, s.w, 6);
+      flatLine(ctx, x, y + 6, x + s.w, y + 6, game.reverse ? ENAMEL : INK, 2);
+    }
     return;
   }
 
   if (isPlatform) {
     const hanging = s.kind === "platform-bottom";
-    const grad = ctx.createLinearGradient(x, y, x, y + s.h);
-    grad.addColorStop(0, "#2c4f76");
-    grad.addColorStop(0.22, "#1e3a5c");
-    grad.addColorStop(1, "#12263f");
-    ctx.fillStyle = grad;
+    ctx.fillStyle = block;
     ctx.fillRect(x, y, s.w, s.h);
-    ctx.strokeStyle = "rgba(165,243,252,0.8)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 1, y + 1, s.w - 2, s.h - 2);
-    // Bright walking surface on top, always: a lit slab band with a
-    // white-cyan core line, readable against every background panel.
-    ctx.fillStyle = "rgba(125,211,252,0.34)";
-    ctx.fillRect(x, y, s.w, 9);
-    glowLine(ctx, x, y + 1.8, x + s.w, y + 1.8, "#a5f3fc", 3.6);
-    // Chevron direction tells top slabs from hanging slabs.
-    ctx.strokeStyle = "rgba(186,230,253,0.6)";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 3; i++) {
-      const cx = x + s.w * (0.25 + i * 0.25);
-      const cy = y + s.h * 0.58;
-      ctx.beginPath();
-      if (hanging) {
-        ctx.moveTo(cx - 9, cy - 6);
-        ctx.lineTo(cx, cy + 5);
-        ctx.lineTo(cx + 9, cy - 6);
-      } else {
-        ctx.moveTo(cx - 9, cy + 6);
-        ctx.lineTo(cx, cy - 5);
-        ctx.lineTo(cx + 9, cy + 6);
-      }
-      ctx.stroke();
+    ctx.fillStyle = edge;
+    ctx.fillRect(x, y, s.w, 7);
+    ctx.strokeStyle = game.reverse ? "rgba(227,229,218,0.75)" : "rgba(244,245,238,0.8)";
+    ctx.lineWidth = 3;
+    const cx = x + s.w / 2;
+    const cy = y + s.h * 0.62;
+    ctx.beginPath();
+    if (hanging) {
+      ctx.moveTo(cx - 11, cy - 6);
+      ctx.lineTo(cx, cy + 6);
+      ctx.lineTo(cx + 11, cy - 6);
+    } else {
+      ctx.moveTo(cx - 11, cy + 6);
+      ctx.lineTo(cx, cy - 6);
+      ctx.lineTo(cx + 11, cy + 6);
     }
-    // Support struts on the underside.
-    ctx.strokeStyle = "rgba(56,110,160,0.8)";
+    ctx.stroke();
+    ctx.strokeStyle = block;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(x + 10, y + s.h);
-    ctx.lineTo(x + 24, y + s.h - 12);
-    ctx.moveTo(x + s.w - 10, y + s.h);
-    ctx.lineTo(x + s.w - 24, y + s.h - 12);
+    ctx.moveTo(x + 12, y + s.h + 8);
+    ctx.lineTo(x + 24, y + s.h);
+    ctx.moveTo(x + s.w - 12, y + s.h + 8);
+    ctx.lineTo(x + s.w - 24, y + s.h);
     ctx.stroke();
     return;
   }
 
-  // Solid block.
-  const grad = ctx.createLinearGradient(x, y, x, y + s.h);
-  grad.addColorStop(0, topExposed ? "#31557e" : "#213c5c");
-  grad.addColorStop(0.3, "#1d3554");
-  grad.addColorStop(1, "#101f36");
-  ctx.fillStyle = grad;
+  // Solid block: an ink mass. Only exposed edges get a pale line, and the
+  // walking surface gets the pale band.
+  ctx.fillStyle = block;
   ctx.fillRect(x, y, s.w, s.h);
-  // Panel seams.
-  ctx.strokeStyle = "rgba(10,24,44,0.55)";
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(x + 5.5, y + 5.5, s.w - 11, s.h - 11);
+  ctx.strokeStyle = game.reverse ? "rgba(227,229,218,0.1)" : "rgba(244,245,238,0.08)";
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(x + 6, y + 6, s.w - 12, s.h - 12);
   if (topExposed) {
-    ctx.fillStyle = "rgba(125,211,252,0.30)";
-    ctx.fillRect(x, y, s.w, 10);
-    glowLine(ctx, x, y + 1.8, x + s.w, y + 1.8, "#7dd3fc", 3.8);
-    ctx.fillStyle = "rgba(240,249,255,0.9)";
-    ctx.fillRect(x, y, s.w, 1.6);
-    // Edge lights along the walking surface.
-    for (let i = 0; i < 3; i++) {
-      const lx = x + 16 + i * ((s.w - 32) / 2);
-      const pulse = 0.55 + 0.45 * Math.sin(frame * 0.08 + lx * 0.02);
-      ctx.fillStyle = `rgba(165,243,252,${pulse.toFixed(3)})`;
-      ctx.fillRect(lx - 5, y + 6, 10, 2.6);
-    }
+    ctx.fillStyle = edge;
+    ctx.fillRect(x, y, s.w, 7);
   }
+  const sideEdge = game.reverse ? "rgba(227,229,218,0.55)" : "rgba(244,245,238,0.5)";
   if (bottomExposed && !topExposed) {
-    ctx.strokeStyle = "rgba(125,211,252,0.65)";
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(x, y + s.h - 1.2);
-    ctx.lineTo(x + s.w, y + s.h - 1);
-    ctx.stroke();
+    flatLine(ctx, x, y + s.h - 1.5, x + s.w, y + s.h - 1.5, sideEdge, 3);
   }
-  if (leftExposed) {
-    ctx.strokeStyle = "rgba(165,243,252,0.72)";
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(x + 1, y);
-    ctx.lineTo(x + 1, y + s.h);
-    ctx.stroke();
-  }
-  if (rightExposed) {
-    ctx.strokeStyle = "rgba(165,243,252,0.72)";
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(x + s.w - 1, y);
-    ctx.lineTo(x + s.w - 1, y + s.h);
-    ctx.stroke();
-  }
-  // Rivets.
-  ctx.fillStyle = "rgba(186,230,253,0.65)";
-  for (const [rx, ry] of [[11, 11], [s.w - 11, 11], [11, s.h - 11], [s.w - 11, s.h - 11]] as const) {
-    ctx.beginPath();
-    ctx.arc(x + rx, y + ry, 2, 0, TAU);
-    ctx.fill();
-  }
+  if (leftExposed) flatLine(ctx, x + 1.5, y, x + 1.5, y + s.h, sideEdge, 3);
+  if (rightExposed) flatLine(ctx, x + s.w - 1.5, y, x + s.w - 1.5, y + s.h, sideEdge, 3);
 }
 
 function drawDoor(
@@ -960,91 +866,63 @@ function drawDoor(
     if (x + door.w < -30 || x > VIEW_W + 30 || y + door.h < -30 || y > VIEW_H + 30) continue;
     const progress =
       door.state === "open" ? 1 : door.state === "opening" ? clamp(door.timer / 11, 0, 1) : 0;
-    // Frame: border strips only, so an open door shows a dark doorway
-    // instead of a solid slab.
-    ctx.fillStyle = `rgba(10,8,4,${(0.88 * (1 - progress)).toFixed(3)})`;
+    ctx.fillStyle = "#101214";
     ctx.fillRect(x, y, door.w, door.h);
     if (progress > 0) {
-      const inner = ctx.createLinearGradient(x, y, x + door.w, y);
-      inner.addColorStop(0, "rgba(245,158,11,0.05)");
-      inner.addColorStop(0.5, `rgba(253,224,71,${(0.16 * progress).toFixed(3)})`);
-      inner.addColorStop(1, "rgba(245,158,11,0.05)");
-      ctx.fillStyle = inner;
+      ctx.fillStyle = `rgba(10,124,66,${(0.22 * progress).toFixed(3)})`;
       ctx.fillRect(x, y, door.w, door.h);
     }
-    ctx.fillStyle = "#2a1e08";
-    ctx.fillRect(x - 6, y - 6, door.w + 12, 7);
-    ctx.fillRect(x - 6, y + door.h - 1, door.w + 12, 7);
-    ctx.fillRect(x - 6, y - 6, 7, door.h + 12);
-    ctx.fillRect(x + door.w - 1, y - 6, 7, door.h + 12);
-    ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 2.4;
-    ctx.strokeRect(x - 5, y - 5, door.w + 10, door.h + 10);
-    // Sliding panels.
+    ctx.fillStyle = INK;
+    ctx.fillRect(x - 7, y - 7, door.w + 14, 8);
+    ctx.fillRect(x - 7, y + door.h - 1, door.w + 14, 8);
+    ctx.fillRect(x - 7, y - 7, 8, door.h + 14);
+    ctx.fillRect(x + door.w - 1, y - 7, 8, door.h + 14);
+    // Sliding panels: amber with ink hazard stripes.
     const panelW = (door.w / 2) * (1 - progress);
     for (const side of [0, 1] as const) {
       const px = side === 0 ? x : x + door.w - panelW;
       if (panelW < 2) continue;
-      const grad = ctx.createLinearGradient(px, y, px + panelW, y);
-      grad.addColorStop(0, "#4a3410");
-      grad.addColorStop(0.5, "#6b4d16");
-      grad.addColorStop(1, "#3a2a0c");
-      ctx.fillStyle = grad;
+      ctx.fillStyle = AMBER;
       ctx.fillRect(px, y, panelW, door.h);
       ctx.save();
       ctx.beginPath();
       ctx.rect(px, y, panelW, door.h);
       ctx.clip();
-      // Hazard stripes.
-      ctx.fillStyle = "rgba(245,158,11,0.55)";
+      ctx.fillStyle = INK;
       for (let i = -2; i < 7; i++) {
         ctx.beginPath();
-        const sx = px + i * 18;
+        const sx = px + i * 22;
         ctx.moveTo(sx, y + door.h);
-        ctx.lineTo(sx + 10, y + door.h);
-        ctx.lineTo(sx + 10 + door.h * 0.42, y);
+        ctx.lineTo(sx + 11, y + door.h);
+        ctx.lineTo(sx + 11 + door.h * 0.42, y);
         ctx.lineTo(sx + door.h * 0.42, y);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
-      ctx.strokeStyle = "rgba(251,191,36,0.85)";
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
       ctx.strokeRect(px + 1, y + 1, panelW - 2, door.h - 2);
     }
-    if (progress > 0 && progress < 1) {
-      // Light spilling through the gap.
-      const gapW = door.w * progress;
-      const grad = ctx.createLinearGradient(x + door.w / 2 - gapW / 2, y, x + door.w / 2 + gapW / 2, y);
-      grad.addColorStop(0, "rgba(253,224,71,0)");
-      grad.addColorStop(0.5, "rgba(253,224,71,0.4)");
-      grad.addColorStop(1, "rgba(253,224,71,0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(x + door.w / 2 - gapW / 2, y, gapW, door.h);
-    }
-    // Status lamp: red closed, blinking amber during the camera move,
-    // green once open.
+    // Status lamp: vermilion closed, blinking amber while it moves,
+    // green once open. Flat, with an ink ring.
     const lamp =
       door.state === "open"
-        ? "#4ade80"
+        ? EXIT_GREEN_LIGHT
         : door.state === "camera" || door.state === "opening"
           ? Math.sin(frame * 0.55) > 0
-            ? "#fbbf24"
-            : "#92400e"
-          : "#ef4444";
+            ? AMBER_LIGHT
+            : "#8a5a00"
+          : VERMILION;
     ctx.fillStyle = lamp;
-    ctx.shadowColor = lamp;
-    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.arc(x + door.w / 2, y - 13, 5.5, 0, TAU);
+    ctx.arc(x + door.w / 2, y - 16, 6, 0, TAU);
     ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "rgba(251,191,36,0.8)";
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = game.reverse ? ENAMEL : INK;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(x + door.w / 2, y - 13, 9, 0, TAU);
+    ctx.arc(x + door.w / 2, y - 16, 9.5, 0, TAU);
     ctx.stroke();
-    void game;
   }
 }
 
@@ -1061,55 +939,44 @@ function drawSwitches(
     if (x + sw.w < -40 || x > VIEW_W + 40 || y + sw.h < -40 || y > VIEW_H + 40) continue;
     const cx = x + sw.w / 2;
     const cy = y + sw.h / 2;
-    const color = sw.activated ? "#4ade80" : "#f472b6";
-    // Mounting plate.
-    ctx.fillStyle = "#1a1024";
-    roundRectPath(ctx, x, y, sw.w, sw.h, 7);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.2;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = sw.activated ? 6 : 10 + 6 * Math.sin(frame * 0.22);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    // Inner diamond button; fills and turns green once hit.
-    const r = Math.min(sw.w, sw.h) * 0.32;
+    const color = sw.activated ? EXIT_GREEN : AMBER;
+    plate(ctx, x, y, sw.w, sw.h, INK, color, 3);
+    // Diamond button: amber while it waits, green with a check once hit.
+    const r = Math.min(sw.w, sw.h) * 0.34;
     ctx.beginPath();
     ctx.moveTo(cx, cy - r);
     ctx.lineTo(cx + r, cy);
     ctx.lineTo(cx, cy + r);
     ctx.lineTo(cx - r, cy);
     ctx.closePath();
+    ctx.fillStyle = sw.activated ? EXIT_GREEN : AMBER;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.stroke();
     if (sw.activated) {
-      ctx.fillStyle = "rgba(74,222,128,0.85)";
-      ctx.fill();
-      ctx.strokeStyle = "#bbf7d0";
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(cx - r * 0.55, cy);
       ctx.lineTo(cx - r * 0.15, cy + r * 0.45);
       ctx.lineTo(cx + r * 0.6, cy - r * 0.45);
       ctx.stroke();
     } else {
-      ctx.fillStyle = "rgba(244,114,182,0.28)";
-      ctx.fill();
-      ctx.strokeStyle = "#fbcfe8";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      // Pulsing target ring: "hit this".
       const pulse = 0.5 + 0.5 * Math.sin(frame * 0.22);
-      ctx.strokeStyle = `rgba(244,114,182,${(0.35 + pulse * 0.5).toFixed(3)})`;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = `rgba(217,142,0,${(0.45 + pulse * 0.5).toFixed(3)})`;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(cx, cy, r + 7 + pulse * 5, 0, TAU);
+      ctx.arc(cx, cy, r + 8 + pulse * 5, 0, TAU);
       ctx.stroke();
-    }
-    // Bolts.
-    ctx.fillStyle = "rgba(251,207,232,0.8)";
-    for (const [bx, by] of [[x + 7, y + 7], [x + sw.w - 7, y + 7], [x + 7, y + sw.h - 7], [x + sw.w - 7, y + sw.h - 7]] as const) {
+      ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.arc(bx, by, 2.2, 0, TAU);
+      ctx.arc(cx, cy, 3, 0, TAU);
       ctx.fill();
+    }
+    ctx.fillStyle = "rgba(244,245,238,0.45)";
+    for (const [bx, by] of [[x + 6, y + 6], [x + sw.w - 9.4, y + 6], [x + 6, y + sw.h - 9.4], [x + sw.w - 9.4, y + sw.h - 9.4]] as const) {
+      ctx.fillRect(bx, by, 3.4, 3.4);
     }
   }
 }
@@ -1127,59 +994,40 @@ function drawGoals(
     if (x + 90 < -60 || x > VIEW_W + 60 || y + 90 < -60 || y > VIEW_H + 60) continue;
     const cx = x + 45;
     const cy = y + 45;
-    // Light column.
-    const grad = ctx.createLinearGradient(cx, y - 130, cx, y + 90);
-    grad.addColorStop(0, "rgba(250,204,21,0)");
-    grad.addColorStop(1, "rgba(250,204,21,0.28)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(cx - 30, y - 130, 60, 220);
-    // Portal arch.
-    ctx.strokeStyle = "#facc15";
-    ctx.lineWidth = 5;
-    ctx.shadowColor = "rgba(250,204,21,0.85)";
-    ctx.shadowBlur = 14;
+    const green = game.reverse ? EXIT_GREEN_LIGHT : EXIT_GREEN;
+    ctx.fillStyle = game.reverse ? "rgba(47,163,92,0.16)" : "rgba(10,124,66,0.13)";
+    ctx.fillRect(x + 10, y + 12, 70, 78);
+    // Rectangular gate frame, like an exit sign's doorway.
+    ctx.strokeStyle = green;
+    ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.moveTo(x + 8, y + 90);
-    ctx.lineTo(x + 8, y + 34);
-    ctx.quadraticCurveTo(cx, y - 14, x + 82, y + 34);
+    ctx.lineTo(x + 8, y + 10);
+    ctx.lineTo(x + 82, y + 10);
     ctx.lineTo(x + 82, y + 90);
     ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "rgba(74,222,128,0.85)";
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = game.reverse ? "rgba(47,163,92,0.6)" : "rgba(10,124,66,0.55)";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(x + 18, y + 90);
-    ctx.lineTo(x + 18, y + 38);
-    ctx.quadraticCurveTo(cx, y + 2, x + 72, y + 38);
-    ctx.lineTo(x + 72, y + 90);
+    ctx.moveTo(x + 20, y + 90);
+    ctx.lineTo(x + 20, y + 22);
+    ctx.lineTo(x + 70, y + 22);
+    ctx.lineTo(x + 70, y + 90);
     ctx.stroke();
-    // Rotating inner ring with orbiting sparks.
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(frame * 0.045);
-    ctx.strokeStyle = "rgba(253,224,71,0.9)";
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, (i * TAU) / 4, (i * TAU) / 4 + TAU / 6);
-      ctx.stroke();
-    }
-    ctx.restore();
-    for (let i = 0; i < 5; i++) {
-      const angle = frame * 0.09 + (i * TAU) / 5;
-      const px = cx + Math.cos(angle) * 34;
-      const py = cy + Math.sin(angle) * 34 - 4;
-      ctx.fillStyle = "#fef08a";
-      ctx.beginPath();
-      ctx.arc(px, py, 2.6, 0, TAU);
-      ctx.fill();
-    }
-    // Rising chevrons.
-    ctx.strokeStyle = "rgba(254,240,138,0.9)";
-    ctx.lineWidth = 3;
+    // Exit sign plate above the gate.
+    plate(ctx, cx - 52, y - 40, 104, 30, green, INK, 2.5);
+    ctx.fillStyle = PAPER;
+    ctx.font = `700 16px ${FONT_JP}`;
+    ctx.textAlign = "center";
+    ctx.fillText("出口 EXIT", cx, y - 18);
+    ctx.textAlign = "left";
+    flatLine(ctx, cx - 30, y - 10, cx - 30, y + 6, INK, 3);
+    flatLine(ctx, cx + 30, y - 10, cx + 30, y + 6, INK, 3);
+    ctx.strokeStyle = green;
+    ctx.lineWidth = 4;
     for (let i = 0; i < 2; i++) {
       const lift = ((frame * 1.1 + i * 17) % 34) - 17;
-      const cyChevron = cy + 16 - lift;
+      const cyChevron = cy + 18 - lift;
       ctx.globalAlpha = 1 - Math.abs(lift) / 22;
       ctx.beginPath();
       ctx.moveTo(cx - 13, cyChevron + 7);
@@ -1188,11 +1036,6 @@ function drawGoals(
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#fef9c3";
-    ctx.font = "700 13px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("GOAL", cx, y - 16);
-    ctx.textAlign = "left";
   }
 }
 
@@ -1209,61 +1052,55 @@ function drawBonuses(
     const cy = bonus.y - 39 - camY + Math.sin(frame * 0.11 + bonus.x * 0.01) * 5;
     if (cx < -60 || cx > VIEW_W + 60 || cy < -60 || cy > VIEW_H + 60) continue;
     const aim = bonus.kind === "aim";
-    const color = aim ? "#a78bfa" : "#38bdf8";
-    const light = aim ? "#ede9fe" : "#e0f2fe";
-    // Halo and rotating dashed ring.
-    const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 44);
-    grad.addColorStop(0, aim ? "rgba(167,139,250,0.5)" : "rgba(56,189,248,0.5)");
-    grad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 44, 0, TAU);
-    ctx.fill();
+    const color = aim ? ULTRAMARINE : EXIT_GREEN;
+    const discFill = game.reverse ? INK : ENAMEL;
+    const ringEdge = game.reverse ? ENAMEL : INK;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(frame * 0.05 * (aim ? 1 : -1));
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = aim && game.reverse ? ULTRAMARINE_LIGHT : color;
+    ctx.lineWidth = 2.6;
     ctx.setLineDash([9, 7]);
     ctx.beginPath();
-    ctx.arc(0, 0, 27, 0, TAU);
+    ctx.arc(0, 0, 28, 0, TAU);
     ctx.stroke();
     ctx.restore();
     ctx.setLineDash([]);
-    // Capsule body.
-    ctx.fillStyle = aim ? "#2e1065" : "#082f49";
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.4;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 12;
+    ctx.fillStyle = discFill;
     ctx.beginPath();
-    ctx.arc(cx, cy, 19, 0, TAU);
+    ctx.arc(cx, cy, 20, 0, TAU);
     ctx.fill();
+    ctx.strokeStyle = ringEdge;
+    ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.shadowBlur = 0;
+    const icon = aim
+      ? game.reverse
+        ? ULTRAMARINE_LIGHT
+        : ULTRAMARINE
+      : game.reverse
+        ? EXIT_GREEN_LIGHT
+        : EXIT_GREEN;
     if (aim) {
-      // Crosshair icon.
-      ctx.strokeStyle = light;
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = icon;
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.arc(cx, cy, 9, 0, TAU);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(cx - 14, cy);
+      ctx.moveTo(cx - 15, cy);
       ctx.lineTo(cx - 5, cy);
       ctx.moveTo(cx + 5, cy);
-      ctx.lineTo(cx + 14, cy);
-      ctx.moveTo(cx, cy - 14);
+      ctx.lineTo(cx + 15, cy);
+      ctx.moveTo(cx, cy - 15);
       ctx.lineTo(cx, cy - 5);
       ctx.moveTo(cx, cy + 5);
-      ctx.lineTo(cx, cy + 14);
+      ctx.lineTo(cx, cy + 15);
       ctx.stroke();
-      ctx.fillStyle = "#f472b6";
+      ctx.fillStyle = VERMILION;
       ctx.beginPath();
-      ctx.arc(cx, cy, 2.6, 0, TAU);
+      ctx.arc(cx, cy, 2.8, 0, TAU);
       ctx.fill();
     } else {
-      // Shield icon.
       ctx.beginPath();
       ctx.moveTo(cx, cy - 13);
       ctx.quadraticCurveTo(cx + 11, cy - 9, cx + 11, cy - 2);
@@ -1271,15 +1108,12 @@ function drawBonuses(
       ctx.quadraticCurveTo(cx - 11, cy + 8, cx - 11, cy - 2);
       ctx.quadraticCurveTo(cx - 11, cy - 9, cx, cy - 13);
       ctx.closePath();
-      ctx.fillStyle = "rgba(56,189,248,0.55)";
+      ctx.fillStyle = icon;
       ctx.fill();
-      ctx.strokeStyle = light;
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = game.reverse ? ENAMEL : INK;
+      ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 9);
-      ctx.lineTo(cx, cy + 10);
-      ctx.stroke();
+      flatLine(ctx, cx, cy - 9, cx, cy + 10, PAPER, 2.4);
     }
   }
 }
@@ -1295,30 +1129,21 @@ function drawHelps(
     const cx = help.x - camX;
     const cy = help.y - 96 - camY + Math.sin(frame * 0.08 + help.x * 0.02) * 3;
     if (cx < -90 || cx > VIEW_W + 90 || cy < -90 || cy > VIEW_H + 90) continue;
-    // Floating hint sign.
-    ctx.fillStyle = "rgba(8,47,73,0.92)";
-    roundRectPath(ctx, cx - 34, cy - 24, 68, 44, 9);
-    ctx.fill();
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 2.2;
-    ctx.shadowColor = "rgba(56,189,248,0.7)";
-    ctx.shadowBlur = 9;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#bae6fd";
-    ctx.font = "800 24px system-ui, sans-serif";
+    // A small sign plate, green-framed like the exit signs.
+    plate(ctx, cx - 38, cy - 23, 76, 42, ENAMEL, EXIT_GREEN, 3);
+    ctx.fillStyle = EXIT_GREEN;
+    ctx.font = `800 25px ${FONT_DISPLAY}`;
     ctx.textAlign = "center";
-    ctx.fillText("?", cx - 16, cy + 9);
-    ctx.font = "700 11px system-ui, sans-serif";
-    ctx.fillStyle = "#e0f2fe";
-    ctx.fillText("HINT", cx + 13, cy + 4);
+    ctx.fillText("?", cx - 19, cy + 10);
+    ctx.font = `700 13px ${FONT_JP}`;
+    ctx.fillStyle = INK;
+    ctx.fillText("ヒント", cx + 13, cy + 6);
     ctx.textAlign = "left";
-    // Stem down to the ground point.
-    ctx.strokeStyle = "rgba(56,189,248,0.55)";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = "rgba(10,124,66,0.65)";
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([5, 5]);
     ctx.beginPath();
-    ctx.moveTo(cx, cy + 20);
+    ctx.moveTo(cx, cy + 19);
     ctx.lineTo(cx, help.y - camY - 4);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -1822,19 +1647,20 @@ function enemyPose(e: EnemyState, phase: number): Pose {
 }
 
 interface FigureStyle {
-  /** Main suit fill: light enough to read as a solid body on dark ground. */
+  /** Main suit fill. */
   suit: string;
   /** Far-side limbs, one step darker for depth. */
   suitFar: string;
   /** Lit planes: chest plate, thigh and upper-arm highlights. */
   suitLight: string;
-  /** Dark outline that separates the silhouette from the background. */
+  /** Outline that separates the silhouette from the background. */
   outline: string;
   trim: string;
   visor: string;
   bulk: number;
   enemy: boolean;
 }
+
 
 function segment(
   ctx: CanvasRenderingContext2D,
@@ -1853,9 +1679,9 @@ function segment(
 }
 
 /**
- * One limb as a filled, tapered shape: dark outline, suit fill, and a lit
- * stripe along the front edge. The upper segment is thicker than the lower
- * one, so arms and legs read as bodies rather than lines.
+ * One limb as a filled, tapered shape: ink outline, flat suit fill, and a
+ * lighter stripe along the front edge. The upper segment is thicker than
+ * the lower one, so arms and legs read as bodies rather than lines.
  */
 function limb(
   ctx: CanvasRenderingContext2D,
@@ -1868,18 +1694,14 @@ function limb(
   outline: string,
   trim: string,
 ): void {
-  // Outline pass.
   segment(ctx, from, joint, width + 4.5, outline);
   segment(ctx, joint, to, width * 0.8 + 4.5, outline);
-  // Suit fill.
   segment(ctx, from, joint, width, color);
   segment(ctx, joint, to, width * 0.8, color);
-  // Lit front edge, offset toward the facing side (+x in local space).
   const lit = (a: Point, b: Point, w: number) => {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     const len = Math.hypot(dx, dy) || 1;
-    // Perpendicular pointing to the front of the limb.
     let nx = -dy / len;
     let ny = dx / len;
     if (nx < 0) {
@@ -1891,18 +1713,22 @@ function limb(
   };
   lit(from, joint, width);
   lit(joint, to, width * 0.8);
-  // Joint cap with a trim ring, so the bend stays visible in silhouette.
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(joint[0], joint[1], width * 0.44, 0, TAU);
   ctx.fill();
-  ctx.strokeStyle = trim;
+  ctx.strokeStyle = outline;
   ctx.lineWidth = 1.1;
-  ctx.globalAlpha *= 0.65;
+  ctx.globalAlpha *= 0.35;
   ctx.stroke();
-  ctx.globalAlpha /= 0.65;
+  ctx.globalAlpha /= 0.35;
 }
 
+/**
+ * The disc itself: a thick flat ring, an inner ring, three spokes and a
+ * centre dot. `detail` is the inner ring and dot colour, chosen so the
+ * disc reads on both the enamel and the ink ground.
+ */
 function drawDiscRing(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -1911,34 +1737,32 @@ function drawDiscRing(
   color: string,
   spin: number,
   alpha = 1,
+  detail: string = INK,
 ): void {
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(2.4, r * 0.3);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 11;
+  ctx.lineWidth = Math.max(3, r * 0.34);
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, TAU);
   ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = "rgba(255,255,255,0.9)";
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = detail;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.58, 0, TAU);
+  ctx.arc(cx, cy, r * 0.56, 0, TAU);
   ctx.stroke();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.4;
   for (let i = 0; i < 3; i++) {
     const angle = spin + (i * TAU) / 3;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(angle) * r * 0.58, cy + Math.sin(angle) * r * 0.58);
-    ctx.lineTo(cx + Math.cos(angle) * r * 1.08, cy + Math.sin(angle) * r * 1.08);
+    ctx.moveTo(cx + Math.cos(angle) * r * 0.56, cy + Math.sin(angle) * r * 0.56);
+    ctx.lineTo(cx + Math.cos(angle) * r * 1.1, cy + Math.sin(angle) * r * 1.1);
     ctx.stroke();
   }
-  ctx.fillStyle = "#f8fafc";
+  ctx.fillStyle = detail;
   ctx.beginPath();
-  ctx.arc(cx, cy, Math.max(1.8, r * 0.2), 0, TAU);
+  ctx.arc(cx, cy, Math.max(2, r * 0.2), 0, TAU);
   ctx.fill();
   ctx.restore();
 }
@@ -1947,7 +1771,13 @@ function drawFigure(
   ctx: CanvasRenderingContext2D,
   poseData: Pose,
   style: FigureStyle,
-  options: { discOnBack: boolean; discColor: string; frame: number; hurtFlash: boolean },
+  options: {
+    discOnBack: boolean;
+    discColor: string;
+    discDetail: string;
+    frame: number;
+    hurtFlash: boolean;
+  },
 ): void {
   const p = poseData;
   ctx.save();
@@ -1963,16 +1793,16 @@ function drawFigure(
   const hipNear: Point = [p.pelvis[0] + 3, p.pelvis[1] + 1];
   const hipFar: Point = [p.pelvis[0] - 4, p.pelvis[1] + 1];
 
-  // Disc carried on the back, behind everything.
   if (options.discOnBack && !p.discInHand) {
-    drawDiscRing(ctx, p.chest[0] - 11, p.chest[1] + 4, 13, options.discColor, options.frame * 0.08, 0.95);
+    drawDiscRing(
+      ctx, p.chest[0] - 11, p.chest[1] + 4, 13,
+      options.discColor, options.frame * 0.08, 0.95, options.discDetail,
+    );
   }
-  // Far limbs first (darker), then torso, then near limbs.
   limb(ctx, hipFar, p.kneeFar, p.footFar, 13.5 * bulk, style.suitFar, style.suit, style.outline, style.trim);
   limb(ctx, shoulderFar, p.elbowFar, p.handFar, 11 * bulk, style.suitFar, style.suit, style.outline, style.trim);
 
-  // Torso: a broad tapered shell, lit from the front, with a dark outline
-  // so the whole silhouette separates from blocks and background alike.
+  // Torso: a broad tapered shell with a flat fill and an ink outline.
   const torsoTop = p.chest[1] - 7;
   const torsoPath = () => {
     ctx.beginPath();
@@ -1984,11 +1814,7 @@ function drawFigure(
     ctx.closePath();
   };
   torsoPath();
-  const torsoGrad = ctx.createLinearGradient(p.chest[0] - 15, torsoTop, p.chest[0] + 16, p.pelvis[1] + 5);
-  torsoGrad.addColorStop(0, style.suitFar);
-  torsoGrad.addColorStop(0.55, style.suit);
-  torsoGrad.addColorStop(1, style.suitLight);
-  ctx.fillStyle = torsoGrad;
+  ctx.fillStyle = style.suit;
   ctx.fill();
   ctx.strokeStyle = style.outline;
   ctx.lineWidth = 3;
@@ -2001,25 +1827,22 @@ function drawFigure(
   ctx.lineTo(p.chest[0] - 7 * bulk, p.chest[1] + 9);
   ctx.closePath();
   ctx.fillStyle = style.suitLight;
-  ctx.globalAlpha *= 0.55;
+  ctx.globalAlpha *= 0.8;
   ctx.fill();
-  ctx.globalAlpha /= 0.55;
-  ctx.strokeStyle = style.trim;
-  ctx.lineWidth = 1.6;
+  ctx.globalAlpha /= 0.8;
+  ctx.strokeStyle = style.outline;
+  ctx.lineWidth = 1.4;
   ctx.stroke();
-  // Chest light: a small ring emblem.
+  // Chest emblem: a small ring, echoing the disc.
   ctx.strokeStyle = style.trim;
-  ctx.lineWidth = 2.6;
-  ctx.shadowColor = style.trim;
-  ctx.shadowBlur = 8;
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
   ctx.arc(p.chest[0] + 3, p.chest[1] + 2, 5.5, 0, TAU);
   ctx.stroke();
-  ctx.shadowBlur = 0;
-  // Belt with a trim buckle line.
+  // Belt with a trim line.
   ctx.fillStyle = style.outline;
   ctx.fillRect(p.pelvis[0] - 11 * bulk, p.pelvis[1] + 1, 22 * bulk, 5);
-  glowLine(ctx, p.pelvis[0] - 9 * bulk, p.pelvis[1] + 3.5, p.pelvis[0] + 9 * bulk, p.pelvis[1] + 3.5, style.trim, 2.2);
+  flatLine(ctx, p.pelvis[0] - 9 * bulk, p.pelvis[1] + 3.5, p.pelvis[0] + 9 * bulk, p.pelvis[1] + 3.5, style.trim, 2.2);
   // Shoulder pads: rounded for the hero, angular and larger for enemies.
   for (const [sx, sy] of [shoulderFar, shoulderNear] as const) {
     ctx.beginPath();
@@ -2040,22 +1863,16 @@ function drawFigure(
     ctx.strokeStyle = style.outline;
     ctx.lineWidth = 2.4;
     ctx.stroke();
-    ctx.strokeStyle = style.trim;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(sx - 6, sy + 4);
-    ctx.lineTo(sx + 8, sy + 3);
-    ctx.stroke();
+    flatLine(ctx, sx - 6, sy + 4, sx + 8, sy + 3, style.trim, 1.6);
   }
 
   limb(ctx, hipNear, p.kneeNear, p.footNear, 14 * bulk, style.suit, style.suitLight, style.outline, style.trim);
   limb(ctx, shoulderNear, p.elbowNear, p.handNear, 11.5 * bulk, style.suit, style.suitLight, style.outline, style.trim);
-  // Boots with a trim sole, and gloves.
   for (const foot of [p.footNear, p.footFar]) {
     ctx.fillStyle = style.suitFar;
     ctx.strokeStyle = style.outline;
     ctx.lineWidth = 2.2;
-    roundRectPath(ctx, foot[0] - 5, foot[1] - 6, 17, 8, 3.5);
+    roundRectPath(ctx, foot[0] - 5, foot[1] - 6, 17, 8, 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = style.trim;
@@ -2076,52 +1893,39 @@ function drawFigure(
     ctx.stroke();
   }
 
-  // Helmet: filled shell with a dark face plate and a bright visor, so the
-  // head reads as a solid with a clear facing direction.
+  // Helmet: a flat shell with a dark face plate and a pale visor band.
   const headR = 12 * bulk;
-  const headGrad = ctx.createLinearGradient(p.head[0] - headR, p.head[1] - headR, p.head[0] + headR, p.head[1] + headR);
-  headGrad.addColorStop(0, style.suitLight);
-  headGrad.addColorStop(0.6, style.suit);
-  headGrad.addColorStop(1, style.suitFar);
   ctx.beginPath();
   ctx.arc(p.head[0], p.head[1], headR, 0, TAU);
-  ctx.fillStyle = headGrad;
+  ctx.fillStyle = style.suitLight;
   ctx.fill();
   ctx.strokeStyle = style.outline;
   ctx.lineWidth = 2.8;
   ctx.stroke();
-  // Face plate toward facing (+x in local space).
   ctx.beginPath();
   ctx.arc(p.head[0] + headR * 0.18, p.head[1] + 1, headR * 0.72, -1.05, 1.0);
   ctx.quadraticCurveTo(p.head[0] + headR * 0.1, p.head[1] + headR * 0.55, p.head[0] + headR * 0.18 + Math.cos(1.0) * headR * 0.72, p.head[1] + 1 + Math.sin(1.0) * headR * 0.72);
   ctx.closePath();
   ctx.fillStyle = style.outline;
-  ctx.globalAlpha *= 0.82;
+  ctx.globalAlpha *= 0.88;
   ctx.fill();
-  ctx.globalAlpha /= 0.82;
-  // Visor band.
+  ctx.globalAlpha /= 0.88;
   ctx.beginPath();
   ctx.arc(p.head[0] + headR * 0.18, p.head[1] + 1, headR * 0.66, -0.85, 0.55);
   ctx.strokeStyle = style.visor;
   ctx.lineWidth = 5.6;
-  ctx.shadowColor = style.visor;
-  ctx.shadowBlur = 7;
   ctx.stroke();
-  ctx.shadowBlur = 0;
-  // Crest stripe over the helmet.
   ctx.beginPath();
   ctx.arc(p.head[0], p.head[1], headR * 0.95, Math.PI * 1.05, Math.PI * 1.68);
   ctx.strokeStyle = style.trim;
   ctx.lineWidth = 3;
   ctx.stroke();
-  // Jaw guard.
   ctx.beginPath();
   ctx.arc(p.head[0], p.head[1], headR * 0.96, 0.35, 1.25);
   ctx.strokeStyle = style.trim;
   ctx.lineWidth = 2.2;
   ctx.stroke();
   if (style.enemy) {
-    // Swept horns, filled so they hold up in silhouette.
     for (const side of [-1, 1] as const) {
       ctx.beginPath();
       ctx.moveTo(p.head[0] + side * 3, p.head[1] - headR * 0.82);
@@ -2142,18 +1946,18 @@ function drawFigure(
   }
 
   if (p.discInHand) {
-    drawDiscRing(ctx, p.handNear[0], p.handNear[1], 12, options.discColor, options.frame * 0.55);
+    drawDiscRing(
+      ctx, p.handNear[0], p.handNear[1], 12,
+      options.discColor, options.frame * 0.55, 1, options.discDetail,
+    );
   }
   if (p.slash !== null) {
-    // Crescent swoosh in front of the body.
     const sweep = p.slash;
     ctx.save();
     ctx.translate(p.chest[0] + 8, p.chest[1] + 4);
     ctx.strokeStyle = options.discColor;
-    ctx.shadowColor = options.discColor;
-    ctx.shadowBlur = 13;
     for (let i = 0; i < 3; i++) {
-      ctx.globalAlpha = (0.75 - i * 0.22) * Math.sin(clamp(sweep, 0, 1) * Math.PI);
+      ctx.globalAlpha = (0.85 - i * 0.25) * Math.sin(clamp(sweep, 0, 1) * Math.PI);
       ctx.lineWidth = 6 - i * 1.7;
       ctx.beginPath();
       ctx.arc(0, 0, 44 - i * 7, -2 + sweep * 2.9, -1.15 + sweep * 2.9);
@@ -2162,8 +1966,8 @@ function drawFigure(
     ctx.restore();
   }
   if (options.hurtFlash) {
-    ctx.globalAlpha = 0.4;
-    ctx.fillStyle = "#ef4444";
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = VERMILION;
     ctx.beginPath();
     ctx.arc(0, -42, 46, 0, TAU);
     ctx.fill();
@@ -2204,41 +2008,40 @@ function drawShadow(
   if (ground === null) return;
   const height = clamp(ground - footY, 0, 280);
   const scale = 1 - height / 420;
-  ctx.fillStyle = `rgba(0,0,0,${(0.42 * scale).toFixed(3)})`;
+  ctx.fillStyle = `rgba(20,22,25,${(0.34 * scale).toFixed(3)})`;
   ctx.beginPath();
   ctx.ellipse(x - camX, ground - camY + 3, width * scale, 6 * scale, 0, 0, TAU);
   ctx.fill();
 }
 
+/** The warning triangle over an enemy about to attack. */
 function drawWarning(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   frame: number,
   color: string,
+  textColor: string,
 ): void {
   const bob = Math.sin(frame * 0.5) * 2.5;
-  const pulse = 0.75 + 0.25 * Math.sin(frame * 0.6);
+  const pulse = 0.78 + 0.22 * Math.sin(frame * 0.6);
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.scale(pulse, pulse);
   ctx.beginPath();
-  ctx.moveTo(0, -13);
-  ctx.lineTo(12, 9);
-  ctx.lineTo(-12, 9);
+  ctx.moveTo(0, -14);
+  ctx.lineTo(13, 10);
+  ctx.lineTo(-13, 10);
   ctx.closePath();
   ctx.fillStyle = color;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 12;
   ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#fff7ed";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
   ctx.stroke();
-  ctx.fillStyle = "#1c0a00";
-  ctx.font = "900 15px system-ui, sans-serif";
+  ctx.fillStyle = textColor;
+  ctx.font = `800 16px ${FONT_DISPLAY}`;
   ctx.textAlign = "center";
-  ctx.fillText("!", 0, 7);
+  ctx.fillText("!", 0, 8);
   ctx.textAlign = "left";
   ctx.restore();
 }
@@ -2254,23 +2057,19 @@ function drawPlayer(
   const p = game.player;
   const footY = pos.y - 2;
   drawShadow(ctx, game, pos.x, footY, camX, camY, 27);
-  // Shield bubble (faint while held, bright flash when it blocks).
+  // Shield ring (quiet while held, bold while it blocks).
   if (p.hasShield || p.shieldVisualTimer > 0) {
     const blocking = p.shieldVisualTimer > 0;
-    const alpha = blocking ? 0.55 : 0.2 + 0.07 * Math.sin(frame * 0.16);
-    ctx.strokeStyle = `rgba(56,189,248,${alpha.toFixed(3)})`;
-    ctx.lineWidth = blocking ? 3.4 : 2;
-    ctx.shadowColor = "rgba(56,189,248,0.8)";
-    ctx.shadowBlur = blocking ? 16 : 7;
+    const alpha = blocking ? 0.85 : 0.4 + 0.1 * Math.sin(frame * 0.16);
+    const green = game.reverse ? EXIT_GREEN_LIGHT : EXIT_GREEN;
+    ctx.strokeStyle = green;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = blocking ? 4 : 2.6;
     ctx.beginPath();
     ctx.arc(pos.x - camX, pos.y - 40 - camY, 52, 0, TAU);
     ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = `rgba(56,189,248,${(alpha * 0.16).toFixed(3)})`;
-    ctx.fill();
-    // Hex-ish facets on the bubble.
-    ctx.strokeStyle = `rgba(186,230,253,${(alpha * 0.7).toFixed(3)})`;
-    ctx.lineWidth = 1.2;
+    ctx.globalAlpha = alpha * 0.35;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
       const angle = (i * TAU) / 6 + frame * 0.02;
@@ -2281,14 +2080,14 @@ function drawPlayer(
     }
     ctx.closePath();
     ctx.stroke();
+    ctx.globalAlpha = 1;
   }
   if (p.hasAim) {
-    // Small violet reticle orbiting the shoulder while the aim bonus is held.
     const angle = frame * 0.14;
     const ox = pos.x - camX + Math.cos(angle) * 30;
     const oy = pos.y - 66 - camY + Math.sin(angle) * 9;
-    ctx.strokeStyle = "#c4b5fd";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = game.reverse ? ULTRAMARINE_LIGHT : ULTRAMARINE;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(ox, oy, 7, 0, TAU);
     ctx.stroke();
@@ -2308,28 +2107,30 @@ function drawPlayer(
   ctx.scale(p.facing, 1);
   const style: FigureStyle = game.reverse
     ? {
-        suit: "#d7e3ee",
-        suitFar: "#9fb2c6",
+        // The white figure of the reverse levels, on the ink ground.
+        suit: PAPER,
+        suitFar: "#b9bdb2",
         suitLight: "#ffffff",
-        outline: "#1e3a4c",
-        trim: "#0891b2",
-        visor: "#164e63",
+        outline: INK,
+        trim: INK,
+        visor: INK,
         bulk: 1,
         enemy: false,
       }
     : {
-        suit: "#2b6b9c",
-        suitFar: "#1a4568",
-        suitLight: "#5aa7d6",
-        outline: "#04121f",
-        trim: "#22d3ee",
-        visor: "#a5f3fc",
+        suit: ULTRAMARINE,
+        suitFar: ULTRAMARINE_DARK,
+        suitLight: ULTRAMARINE_LIGHT,
+        outline: INK,
+        trim: PAPER,
+        visor: PAPER,
         bulk: 1,
         enemy: false,
       };
   drawFigure(ctx, playerPose(p, p.animFrame + (frame - game.frame)), style, {
     discOnBack: p.canShoot,
-    discColor: game.reverse ? "#f8fafc" : "#22d3ee",
+    discColor: game.reverse ? PAPER : ULTRAMARINE,
+    discDetail: INK,
     frame,
     hurtFlash: p.mode === "hurt" && Math.floor(frame / 2) % 2 === 0,
   });
@@ -2353,42 +2154,43 @@ function drawEnemy(
   drawShadow(ctx, game, pos.x, footY, camX, camY, 29);
 
   if (e.mode === "beginShoot") {
-    // Telegraph: dashed firing line, amber ring, warning sign.
-    ctx.strokeStyle = "rgba(251,191,36,0.5)";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 8]);
+    ctx.strokeStyle = "rgba(217,142,0,0.75)";
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([8, 7]);
     ctx.beginPath();
     ctx.moveTo(sx + e.facing * 24, sy - 57);
     ctx.lineTo(sx + e.facing * 190, sy - 57);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.strokeStyle = `rgba(251,191,36,${(0.5 + 0.4 * Math.sin(frame * 0.6)).toFixed(3)})`;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = AMBER;
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(frame * 0.6);
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.ellipse(sx, sy + 2, 34, 8, 0, 0, TAU);
     ctx.stroke();
-    drawWarning(ctx, sx, sy - 112, frame, "#f59e0b");
+    ctx.globalAlpha = 1;
+    drawWarning(ctx, sx, sy - 112, frame, AMBER_LIGHT, INK);
   }
   if (e.mode === "beginSlash") {
-    ctx.strokeStyle = `rgba(239,68,68,${(0.55 + 0.4 * Math.sin(frame * 0.7)).toFixed(3)})`;
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = VERMILION;
+    ctx.globalAlpha = 0.65 + 0.35 * Math.sin(frame * 0.7);
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.ellipse(sx, sy + 2, 40, 9, 0, 0, TAU);
     ctx.stroke();
-    // Red arc showing the slash reach.
+    ctx.globalAlpha = 1;
     ctx.save();
     ctx.translate(sx, sy - 42);
     ctx.scale(e.facing, 1);
-    ctx.strokeStyle = "rgba(239,68,68,0.45)";
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = "rgba(214,58,31,0.55)";
+    ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.arc(0, 0, 52, -1.15, 0.75);
     ctx.stroke();
     ctx.restore();
-    drawWarning(ctx, sx, sy - 112, frame, "#ef4444");
+    drawWarning(ctx, sx, sy - 112, frame, VERMILION, PAPER);
   }
   if (e.mode === "explode") {
-    // Flying armour shards around the fading figure.
     const progress = e.modeFrame / 25;
     for (let i = 0; i < 12; i++) {
       const angle = hash2(i, 41) * TAU;
@@ -2399,8 +2201,8 @@ function drawEnemy(
       ctx.translate(px, py);
       ctx.rotate(angle + progress * 7);
       ctx.globalAlpha = 1 - progress;
-      ctx.fillStyle = i % 3 === 0 ? "#fdba74" : "#7c2d12";
-      ctx.strokeStyle = "#fb923c";
+      ctx.fillStyle = i % 3 === 0 ? AMBER_LIGHT : VERMILION_DARK;
+      ctx.strokeStyle = INK;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(-8, 5);
@@ -2411,11 +2213,13 @@ function drawEnemy(
       ctx.stroke();
       ctx.restore();
     }
-    ctx.strokeStyle = `rgba(251,146,60,${(1 - progress).toFixed(3)})`;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = VERMILION;
+    ctx.globalAlpha = 1 - progress;
+    ctx.lineWidth = 3.4;
     ctx.beginPath();
     ctx.arc(sx, sy - 42, 18 + progress * 66, 0, TAU);
     ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   ctx.save();
@@ -2423,18 +2227,19 @@ function drawEnemy(
   ctx.scale(e.facing, 1);
   const telegraph = e.mode === "beginShoot" || e.mode === "beginSlash";
   const style: FigureStyle = {
-    suit: telegraph ? "#b85a24" : "#9c4423",
-    suitFar: "#6e2c14",
-    suitLight: telegraph ? "#e08a3e" : "#c96a3a",
-    outline: "#1c0a04",
-    trim: telegraph ? "#fbbf24" : "#fb923c",
-    visor: telegraph ? "#fde68a" : "#fdba74",
+    suit: telegraph ? "#c1441f" : VERMILION,
+    suitFar: VERMILION_DARK,
+    suitLight: telegraph ? AMBER_LIGHT : VERMILION_LIGHT,
+    outline: INK,
+    trim: AMBER_LIGHT,
+    visor: "#f7d08a",
     bulk: 1.14,
     enemy: true,
   };
   drawFigure(ctx, enemyPose(e, e.modeFrame + (frame - game.frame)), style, {
     discOnBack: e.canShoot && e.mode === "normal",
-    discColor: "#fb923c",
+    discColor: VERMILION,
+    discDetail: PAPER,
     frame,
     hurtFlash: false,
   });
@@ -2466,7 +2271,7 @@ function drawDiscs(
     const sx = pos.x - camX;
     const sy = pos.y - camY;
     if (disc.kind === "aim") {
-      // Predicted flight path as a dashed violet preview with a reticle.
+      // Predicted flight path as a dashed route line with a reticle.
       const player = game.player;
       const key = `${Math.round(player.x)},${Math.round(player.y)},${player.facing},${player.mode}`;
       const cached = aimPreviewCache.get(game);
@@ -2477,26 +2282,25 @@ function drawDiscs(
         aimPreviewCache.set(game, { key, points: [...disc.trail] });
       }
       if (preview.length > 1) {
-        ctx.strokeStyle = "rgba(196,181,253,0.85)";
-        ctx.lineWidth = 2.4;
-        ctx.setLineDash([8, 7]);
+        ctx.strokeStyle = game.reverse ? ULTRAMARINE_LIGHT : ULTRAMARINE;
+        ctx.globalAlpha = 0.9;
+        ctx.lineWidth = 3.6;
+        ctx.setLineDash([11, 8]);
         ctx.lineDashOffset = -frame * 1.6;
-        ctx.shadowColor = "rgba(167,139,250,0.8)";
-        ctx.shadowBlur = 6;
         ctx.beginPath();
         preview.forEach((point, i) => {
           if (i === 0) ctx.moveTo(point.x - camX, point.y - camY);
           else ctx.lineTo(point.x - camX, point.y - camY);
         });
         ctx.stroke();
-        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
         ctx.setLineDash([]);
         const end = preview[preview.length - 1];
         if (end) {
           const ex = end.x - camX;
           const ey = end.y - camY;
-          ctx.strokeStyle = "#ede9fe";
-          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = game.reverse ? PAPER : INK;
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.arc(ex, ey, 11 + Math.sin(frame * 0.3) * 2, 0, TAU);
           ctx.stroke();
@@ -2510,37 +2314,57 @@ function drawDiscs(
           ctx.moveTo(ex, ey + 7);
           ctx.lineTo(ex, ey + 17);
           ctx.stroke();
+          ctx.fillStyle = VERMILION;
+          ctx.beginPath();
+          ctx.arc(ex, ey, 3, 0, TAU);
+          ctx.fill();
         }
       }
-      drawDiscRing(ctx, sx, sy, 10, "#a78bfa", frame * 0.7, 0.75);
+      drawDiscRing(
+        ctx, sx, sy, 10,
+        game.reverse ? ULTRAMARINE_LIGHT : ULTRAMARINE,
+        frame * 0.7, 0.85, game.reverse ? INK : PAPER,
+      );
       continue;
     }
-    // Motion trail.
+    // The trail is the route line: thick, flat, in the thrower's colour,
+    // with a pale core like a road marking.
     if (disc.trail.length > 1) {
-      const color = disc.kind === "enemy" ? "251,113,133" : "103,232,249";
-      for (let i = 1; i < disc.trail.length; i++) {
-        const a = disc.trail[i - 1];
-        const b = disc.trail[i];
-        if (!a || !b) continue;
-        const t = i / disc.trail.length;
-        ctx.strokeStyle = `rgba(${color},${(t * 0.5).toFixed(3)})`;
-        ctx.lineWidth = 1 + t * 4;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(a.x - camX, a.y - camY);
-        ctx.lineTo(b.x - camX, b.y - camY);
-        ctx.stroke();
+      const rgb =
+        disc.kind === "enemy"
+          ? "214,58,31"
+          : game.reverse
+            ? "244,245,238"
+            : "43,63,160";
+      for (const [width, alphaScale, color] of [
+        [8, 0.95, rgb],
+        [2.6, 0.6, game.reverse ? "27,30,34" : "244,245,238"],
+      ] as const) {
+        for (let i = 1; i < disc.trail.length; i++) {
+          const a = disc.trail[i - 1];
+          const b = disc.trail[i];
+          if (!a || !b) continue;
+          const t = i / disc.trail.length;
+          ctx.strokeStyle = `rgba(${color},${((0.25 + 0.75 * t) * alphaScale).toFixed(3)})`;
+          ctx.lineWidth = 2.5 + t * (width - 2.5);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(a.x - camX, a.y - camY);
+          ctx.lineTo(b.x - camX, b.y - camY);
+          ctx.stroke();
+        }
       }
     }
     const returning = disc.phase === "return";
-    drawDiscRing(
-      ctx,
-      sx,
-      sy,
-      12,
-      disc.kind === "enemy" ? "#fb7185" : game.reverse ? "#f8fafc" : "#22d3ee",
-      frame * (returning ? -0.85 : 0.85),
-    );
+    if (disc.kind === "enemy") {
+      drawDiscRing(ctx, sx, sy, 12, VERMILION, frame * (returning ? -0.85 : 0.85), 1, PAPER);
+    } else {
+      drawDiscRing(
+        ctx, sx, sy, 12,
+        game.reverse ? PAPER : ULTRAMARINE,
+        frame * (returning ? -0.85 : 0.85), 1, INK,
+      );
+    }
   }
 }
 
@@ -2552,131 +2376,118 @@ function drawHud(
   hud: HudInfo,
   frame: number,
 ): void {
-  // Throw counter panel.
-  ctx.fillStyle = "rgba(4,12,24,0.78)";
-  roundRectPath(ctx, 12, 12, 196, 52, 10);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(56,189,248,0.65)";
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  drawDiscRing(ctx, 38, 38, 13, game.reverse ? "#f8fafc" : "#22d3ee", frame * 0.12);
+  // Throw counter plate, top left.
+  plate(ctx, 12, 12, 208, 54, ENAMEL, INK, 2.5);
+  drawDiscRing(
+    ctx, 40, 39, 13,
+    game.reverse ? INK : ULTRAMARINE,
+    frame * 0.12, 1, game.reverse ? PAPER : INK,
+  );
   const withinPerfect = game.throws <= game.perfectLimit;
-  ctx.fillStyle = "#e0f2fe";
-  ctx.font = "800 21px system-ui, sans-serif";
-  ctx.fillText(`${game.throws}`, 62, 40);
-  ctx.fillStyle = withinPerfect ? "#facc15" : "#f87171";
-  ctx.font = "700 15px system-ui, sans-serif";
-  ctx.fillText(`/ ${game.perfectLimit} PERFECT`, 62 + String(game.throws).length * 13 + 6, 40);
+  ctx.fillStyle = INK;
+  ctx.font = `800 23px ${FONT_DISPLAY}`;
+  ctx.fillText(`${game.throws}`, 66, 42);
+  ctx.fillStyle = withinPerfect ? EXIT_GREEN : VERMILION;
+  ctx.font = `700 15px ${FONT_DISPLAY}`;
+  ctx.fillText(`/ ${game.perfectLimit} PERFECT`, 66 + String(game.throws).length * 14 + 6, 42);
   const projected = starsFor(game.throws, game.perfectLimit);
   for (let i = 0; i < 3; i++) {
-    drawStar(ctx, 74 + i * 24, 55, 8, i < projected);
+    drawStar(ctx, 78 + i * 24, 57, 8, i < projected);
   }
   if (withinPerfect && game.status === "playing") {
-    ctx.fillStyle = "rgba(250,204,21,0.95)";
-    ctx.font = "700 10px system-ui, sans-serif";
-    ctx.fillText("PERFECT圏内", 140, 59);
+    ctx.fillStyle = EXIT_GREEN;
+    ctx.font = `700 11px ${FONT_JP}`;
+    ctx.fillText("PERFECT圏内", 146, 61);
   }
 
-  // Level label, top centre.
+  // Level label: an ink tab at the top centre.
   const label = game.reverse
     ? `裏 ${game.internalLevel - 15} / 15`
     : `LEVEL ${game.internalLevel} / 15`;
-  ctx.font = "800 17px system-ui, sans-serif";
-  const labelW = ctx.measureText(label).width + 34;
-  ctx.fillStyle = "rgba(4,12,24,0.72)";
-  roundRectPath(ctx, VIEW_W / 2 - labelW / 2, 12, labelW, 34, 9);
-  ctx.fill();
-  ctx.strokeStyle = game.reverse ? "rgba(226,232,240,0.7)" : "rgba(56,189,248,0.55)";
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-  ctx.fillStyle = game.reverse ? "#f8fafc" : "#bae6fd";
+  ctx.font = `700 16px ${FONT_DISPLAY}`;
+  const labelW = ctx.measureText(label).width + 36;
+  ctx.fillStyle = INK;
+  ctx.fillRect(VIEW_W / 2 - labelW / 2, 12, labelW, 34);
+  ctx.fillStyle = PAPER;
   ctx.textAlign = "center";
   ctx.fillText(label, VIEW_W / 2, 35);
   ctx.textAlign = "left";
 
   // Bonus possession and sound state, top right.
-  ctx.fillStyle = "rgba(4,12,24,0.78)";
-  roundRectPath(ctx, VIEW_W - 172, 12, 160, 52, 10);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(56,189,248,0.55)";
-  ctx.stroke();
+  plate(ctx, VIEW_W - 176, 12, 164, 54, ENAMEL, INK, 2.5);
   const p = game.player;
-  // Aim icon.
-  ctx.globalAlpha = p.hasAim ? 1 : 0.28;
-  ctx.strokeStyle = "#c4b5fd";
-  ctx.lineWidth = 2.2;
+  ctx.globalAlpha = p.hasAim ? 1 : 0.25;
+  ctx.strokeStyle = ULTRAMARINE;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.arc(VIEW_W - 140, 38, 10, 0, TAU);
+  ctx.arc(VIEW_W - 144, 36, 10, 0, TAU);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(VIEW_W - 156, 38);
-  ctx.lineTo(VIEW_W - 147, 38);
-  ctx.moveTo(VIEW_W - 133, 38);
-  ctx.lineTo(VIEW_W - 124, 38);
-  ctx.moveTo(VIEW_W - 140, 22);
-  ctx.lineTo(VIEW_W - 140, 31);
-  ctx.moveTo(VIEW_W - 140, 45);
-  ctx.lineTo(VIEW_W - 140, 54);
+  ctx.moveTo(VIEW_W - 160, 36);
+  ctx.lineTo(VIEW_W - 151, 36);
+  ctx.moveTo(VIEW_W - 137, 36);
+  ctx.lineTo(VIEW_W - 128, 36);
+  ctx.moveTo(VIEW_W - 144, 20);
+  ctx.lineTo(VIEW_W - 144, 29);
+  ctx.moveTo(VIEW_W - 144, 43);
+  ctx.lineTo(VIEW_W - 144, 52);
   ctx.stroke();
   ctx.globalAlpha = 1;
-  // Shield icon.
-  ctx.globalAlpha = p.hasShield ? 1 : 0.28;
-  const shx = VIEW_W - 102;
+  ctx.globalAlpha = p.hasShield ? 1 : 0.25;
+  const shx = VIEW_W - 104;
   ctx.beginPath();
-  ctx.moveTo(shx, 23);
-  ctx.quadraticCurveTo(shx + 12, 27, shx + 12, 35);
-  ctx.quadraticCurveTo(shx + 12, 47, shx, 54);
-  ctx.quadraticCurveTo(shx - 12, 47, shx - 12, 35);
-  ctx.quadraticCurveTo(shx - 12, 27, shx, 23);
+  ctx.moveTo(shx, 21);
+  ctx.quadraticCurveTo(shx + 12, 25, shx + 12, 33);
+  ctx.quadraticCurveTo(shx + 12, 45, shx, 52);
+  ctx.quadraticCurveTo(shx - 12, 45, shx - 12, 33);
+  ctx.quadraticCurveTo(shx - 12, 25, shx, 21);
   ctx.closePath();
-  ctx.fillStyle = "rgba(56,189,248,0.5)";
+  ctx.fillStyle = EXIT_GREEN;
   ctx.fill();
-  ctx.strokeStyle = "#bae6fd";
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.globalAlpha = 1;
   // Speaker icon and volume bar.
-  const spx = VIEW_W - 66;
-  ctx.fillStyle = hud.muted ? "#f87171" : "#bae6fd";
+  const spx = VIEW_W - 68;
+  ctx.fillStyle = hud.muted ? VERMILION : INK;
   ctx.beginPath();
-  ctx.moveTo(spx, 33);
-  ctx.lineTo(spx + 6, 33);
-  ctx.lineTo(spx + 13, 26);
-  ctx.lineTo(spx + 13, 50);
-  ctx.lineTo(spx + 6, 43);
-  ctx.lineTo(spx, 43);
+  ctx.moveTo(spx, 31);
+  ctx.lineTo(spx + 6, 31);
+  ctx.lineTo(spx + 13, 24);
+  ctx.lineTo(spx + 13, 48);
+  ctx.lineTo(spx + 6, 41);
+  ctx.lineTo(spx, 41);
   ctx.closePath();
   ctx.fill();
   if (hud.muted) {
-    ctx.strokeStyle = "#f87171";
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = VERMILION;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.moveTo(spx + 17, 31);
-    ctx.lineTo(spx + 27, 45);
-    ctx.moveTo(spx + 27, 31);
-    ctx.lineTo(spx + 17, 45);
+    ctx.moveTo(spx + 17, 29);
+    ctx.lineTo(spx + 27, 43);
+    ctx.moveTo(spx + 27, 29);
+    ctx.lineTo(spx + 17, 43);
     ctx.stroke();
   } else {
-    ctx.strokeStyle = "#7dd3fc";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
     for (let i = 0; i < 2; i++) {
       ctx.beginPath();
-      ctx.arc(spx + 14, 38, 6 + i * 5, -0.8, 0.8);
+      ctx.arc(spx + 14, 36, 6 + i * 5, -0.8, 0.8);
       ctx.stroke();
     }
   }
-  ctx.fillStyle = "rgba(100,116,139,0.55)";
-  roundRectPath(ctx, VIEW_W - 160, 56, 68, 5, 2.5);
-  ctx.fill();
-  ctx.fillStyle = hud.muted ? "#f87171" : "#38bdf8";
+  ctx.fillStyle = "rgba(27,30,34,0.22)";
+  ctx.fillRect(VIEW_W - 164, 56, 68, 5);
+  ctx.fillStyle = hud.muted ? VERMILION : EXIT_GREEN;
   if (hud.volume > 0) {
-    roundRectPath(ctx, VIEW_W - 160, 56, 68 * hud.volume, 5, 2.5);
-    ctx.fill();
+    ctx.fillRect(VIEW_W - 164, 56, 68 * hud.volume, 5);
   }
 
   // Small control reminder.
-  ctx.fillStyle = "rgba(186,230,253,0.55)";
-  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.fillStyle = game.reverse ? "rgba(244,245,238,0.6)" : "rgba(27,30,34,0.62)";
+  ctx.font = `600 11px ${FONT_JP}`;
   ctx.textAlign = "right";
   ctx.fillText("Esc: ポーズ   R: やり直し   M: 消音   F: 全画面", VIEW_W - 14, VIEW_H - 12);
   ctx.textAlign = "left";
@@ -2704,29 +2515,14 @@ export function drawGame(
   const camX = camCx - VIEW_W / 2 + shakeX;
   const camY = camCy - VIEW_H / 2 + shakeY;
 
-  drawSky(ctx, game.reverse, frame);
+  drawSky(ctx, game.reverse);
   drawParallaxLayer(ctx, game, camX, camY, "bg2");
   drawParallaxLayer(ctx, game, camX, camY, "bg1");
-  // Mid-ground grid glow, aligned to world cells.
-  ctx.strokeStyle = "rgba(56,189,248,0.045)";
-  ctx.lineWidth = 1;
-  const gridOffsetX = -(((camX % 90) + 90) % 90);
-  const gridOffsetY = -(((camY % 90) + 90) % 90);
-  ctx.beginPath();
-  for (let x = gridOffsetX; x <= VIEW_W; x += 90) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, VIEW_H);
-  }
-  for (let y = gridOffsetY; y <= VIEW_H; y += 90) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(VIEW_W, y);
-  }
-  ctx.stroke();
 
   drawDecor(ctx, game, camX, camY, false, frame);
   drawGoals(ctx, game, camX, camY, frame);
   for (const solid of game.solids) {
-    if (!solid.broken) drawSolid(ctx, game, solid, camX, camY, frame);
+    if (!solid.broken) drawSolid(ctx, game, solid, camX, camY);
   }
   drawDoor(ctx, game, camX, camY, frame);
   drawSwitches(ctx, game, camX, camY, frame);
@@ -2745,133 +2541,117 @@ export function drawGame(
 
   // Door cutscene caption.
   if (game.meca) {
-    ctx.fillStyle = "rgba(4,12,24,0.72)";
-    roundRectPath(ctx, VIEW_W / 2 - 96, VIEW_H - 52, 192, 34, 9);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(251,191,36,0.8)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = "#fde68a";
-    ctx.font = "700 15px system-ui, sans-serif";
+    plate(ctx, VIEW_W / 2 - 96, VIEW_H - 52, 192, 34, AMBER_LIGHT, INK, 2.5);
+    ctx.fillStyle = INK;
+    ctx.font = `700 15px ${FONT_JP}`;
     ctx.textAlign = "center";
     ctx.fillText("ドアが開きます", VIEW_W / 2, VIEW_H - 30);
     ctx.textAlign = "left";
   }
 
-  // Vignette and event flash.
-  const vignette = ctx.createRadialGradient(
-    VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.42,
-    VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.95,
-  );
-  vignette.addColorStop(0, "rgba(0,0,0,0)");
-  vignette.addColorStop(1, "rgba(0,0,10,0.42)");
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  // Event flash only; no vignette.
   if (options.particles.flash > 0) {
-    ctx.fillStyle = `rgba(${options.particles.flashColor},${(options.particles.flash * 0.55).toFixed(3)})`;
+    ctx.fillStyle = `rgba(${options.particles.flashColor},${(options.particles.flash * 0.4).toFixed(3)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
 
   drawHud(ctx, game, options.hud, frame);
 }
 
-/** Animated neon-city backdrop for title and menu screens. */
+/**
+ * Menu backdrop: a flat enamel plate, the city silhouette along the
+ * bottom, and the one bold gesture — a thick route line bouncing across
+ * the plate into a great disc ring. The reverse tab shows the ink side.
+ */
 export function drawBackdrop(
   ctx: CanvasRenderingContext2D,
   timeMs: number,
   reverse: boolean,
 ): void {
   const frame = timeMs / (1000 / 30);
-  drawSky(ctx, reverse, frame);
-  // Two drifting skyline layers.
+  drawSky(ctx, reverse);
+  const horizon = VIEW_H - 92;
   for (const layer of [0, 1] as const) {
-    const speed = layer === 0 ? 0.012 : 0.03;
+    const speed = layer === 0 ? 0.008 : 0.018;
     const offset = -((timeMs * speed) % 190);
-    const baseY = VIEW_H - 92;
     for (let i = -1; i < 6; i++) {
       const index = Math.floor((timeMs * speed) / 190) + i + layer * 100;
       const h = (layer === 0 ? 170 : 120) + hash2(index, 9) * (layer === 0 ? 190 : 150);
       const w = 118 + hash2(index, 11) * 52;
       const x = offset + i * 190;
-      ctx.fillStyle = layer === 0 ? "#0a1730" : "#10233f";
-      ctx.fillRect(x, baseY - h, w, h);
-      ctx.strokeStyle = layer === 0 ? "rgba(56,189,248,0.22)" : "rgba(103,232,249,0.4)";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, baseY - h, w, h);
-      ctx.beginPath();
-      ctx.moveTo(x + w / 2, baseY - h);
-      ctx.lineTo(x + w / 2, baseY - h - 26 - hash2(index, 13) * 30);
-      ctx.stroke();
+      ctx.fillStyle = reverse
+        ? layer === 0
+          ? "#1e2126"
+          : "#262a31"
+        : layer === 0
+          ? ENAMEL_DIM
+          : ENAMEL_MID;
+      ctx.fillRect(x, horizon - h, w, h);
+      ctx.fillStyle = reverse ? "rgba(244,245,238,0.16)" : "rgba(244,245,238,0.45)";
       for (let wy = 0; wy < 7; wy++) {
         for (let wx = 0; wx < 4; wx++) {
-          if (hash2(index * 37 + wx, wy * 11 + layer) > 0.58) {
-            ctx.fillStyle = "rgba(186,230,253,0.32)";
-            ctx.fillRect(x + 13 + wx * ((w - 26) / 4), baseY - h + 16 + wy * ((h - 30) / 7), 6, 8);
+          if (hash2(index * 37 + wx, wy * 11 + layer) > 0.66) {
+            ctx.fillRect(x + 13 + wx * ((w - 26) / 4), horizon - h + 16 + wy * ((h - 30) / 7), 6, 8);
           }
         }
       }
     }
   }
-  // Great rotating disc ring behind the title.
-  const cx = VIEW_W * 0.72;
-  const cy = VIEW_H * 0.34;
-  const pulse = 1 + Math.sin(frame * 0.05) * 0.02;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(pulse, pulse);
-  ctx.strokeStyle = reverse ? "rgba(226,232,240,0.34)" : "rgba(34,211,238,0.34)";
-  ctx.lineWidth = 9;
-  ctx.shadowColor = reverse ? "rgba(226,232,240,0.7)" : "rgba(34,211,238,0.8)";
-  ctx.shadowBlur = 13;
-  ctx.beginPath();
-  ctx.arc(0, 0, 104, 0, TAU);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.rotate(frame * 0.02);
-  ctx.strokeStyle = reverse ? "rgba(148,197,220,0.65)" : "rgba(103,232,249,0.75)";
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath();
-    ctx.arc(0, 0, 82, (i * TAU) / 6, (i * TAU) / 6 + TAU / 9);
-    ctx.stroke();
-  }
-  ctx.restore();
-  drawDiscRing(ctx, cx, cy, 26, reverse ? "#f8fafc" : "#22d3ee", frame * 0.09);
-  // Perspective grid floor.
-  const horizon = VIEW_H - 92;
-  ctx.fillStyle = "#050b18";
+  ctx.fillStyle = reverse ? "#101214" : ENAMEL_DIM;
   ctx.fillRect(0, horizon, VIEW_W, VIEW_H - horizon);
-  ctx.strokeStyle = "rgba(56,189,248,0.5)";
-  ctx.lineWidth = 1.6;
+  flatLine(ctx, 0, horizon, VIEW_W, horizon, reverse ? ENAMEL : INK, 3);
+
+  // The great disc ring, cropped by the right edge.
+  const cx = VIEW_W * 0.8;
+  const cy = VIEW_H * 0.36;
+  const ringColor = reverse ? PAPER : INK;
+  ctx.strokeStyle = ringColor;
+  ctx.lineWidth = 26;
   ctx.beginPath();
-  ctx.moveTo(0, horizon);
-  ctx.lineTo(VIEW_W, horizon);
+  ctx.arc(cx, cy, 138, 0, TAU);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(56,189,248,0.28)";
-  ctx.lineWidth = 1.2;
-  for (let i = -8; i <= 8; i++) {
+  ctx.strokeStyle = reverse ? "rgba(244,245,238,0.45)" : "rgba(27,30,34,0.4)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 104, 0, TAU);
+  ctx.stroke();
+
+  // The route line: thrown from the left, bouncing twice, into the ring.
+  const routeColor = reverse ? PAPER : ULTRAMARINE;
+  const creep = Math.sin(frame * 0.03) * 10;
+  const points: [number, number][] = [
+    [-20, VIEW_H * 0.78],
+    [VIEW_W * 0.3, VIEW_H * 0.78],
+    [VIEW_W * 0.5, VIEW_H * 0.56 + creep],
+    [VIEW_W * 0.62, VIEW_H * 0.68],
+    [cx - 30, cy + 16],
+  ];
+  ctx.strokeStyle = routeColor;
+  ctx.lineWidth = 11;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  points.forEach(([px, py], i) => {
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  ctx.strokeStyle = reverse ? INK : PAPER;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  points.forEach(([px, py], i) => {
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  for (const [px, py] of points.slice(1, 4)) {
+    ctx.fillStyle = reverse ? INK_DARK : ENAMEL;
     ctx.beginPath();
-    ctx.moveTo(VIEW_W / 2 + i * 42, horizon);
-    ctx.lineTo(VIEW_W / 2 + i * 150, VIEW_H);
+    ctx.arc(px, py, 9, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = routeColor;
+    ctx.lineWidth = 5;
     ctx.stroke();
   }
-  const scroll = (timeMs * 0.045) % 26;
-  for (let i = 0; i < 6; i++) {
-    const y = horizon + Math.pow((i * 26 + scroll) / 150, 1.7) * 92;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(VIEW_W, y);
-    ctx.stroke();
-  }
-  // Light streaks.
-  for (let i = 0; i < 5; i++) {
-    const y = 60 + hash2(i, 31) * 240;
-    const x = ((timeMs * (0.08 + i * 0.025) + i * 260) % (VIEW_W + 320)) - 160;
-    const grad = ctx.createLinearGradient(x - 90, y, x + 90, y);
-    grad.addColorStop(0, "rgba(103,232,249,0)");
-    grad.addColorStop(0.5, "rgba(103,232,249,0.55)");
-    grad.addColorStop(1, "rgba(103,232,249,0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(x - 90, y, 180, 2.4);
-  }
+  drawDiscRing(ctx, cx, cy, 30, routeColor, frame * 0.06, 1, reverse ? INK : PAPER);
 }
