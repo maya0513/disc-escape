@@ -12,7 +12,14 @@ import {
   stepGame,
   type GameState,
 } from "../lib/engine.ts";
-import { InputState, isGameCode, PressBuffer } from "../lib/input.ts";
+import {
+  actionReadiness,
+  bufferedPressFor,
+  InputState,
+  isGameCode,
+  PressBuffer,
+  type InputKey,
+} from "../lib/input.ts";
 import { loadLevel } from "../lib/levels.ts";
 import {
   drawBackdrop,
@@ -300,6 +307,23 @@ function Game() {
     (document.activeElement as HTMLElement | null)?.blur?.();
   };
 
+  // Route a fresh press through the press buffer when it cannot take
+  // effect yet (see lib/input.ts); a press that acts at once cancels any
+  // older buffered press of the same kind so it cannot suppress this one.
+  const notePress = (key: InputKey) => {
+    const game = gameRef.current;
+    if (!game || game.status !== "playing") return;
+    const kind = bufferedPressFor(key, game.player, game.meca !== null);
+    if (kind) {
+      bufferRef.current.press(kind, game.frame);
+      inputRef.current.clearPulse(key);
+    } else if (key === "up") {
+      bufferRef.current.cancel("jump");
+    } else if (key === "attack") {
+      bufferRef.current.cancel("attack");
+    }
+  };
+
   const toggleMute = () => {
     const engine = sound();
     engine.unlock();
@@ -366,12 +390,13 @@ function Game() {
       if (!game) return;
       prevSnapshotRef.current = takeSnapshot(game);
       const sampled = inputRef.current.sample();
-      const p = game.player;
+      const frozen = game.meca !== null;
       const input = bufferRef.current.apply(
         sampled,
         game.frame,
-        p.grounded || p.mode === "duck" || p.mode === "slide" || p.mode === "recept",
-        p.grounded && p.mode !== "slash" && p.mode !== "hurt",
+        actionReadiness(game.player, frozen),
+        frozen,
+        game.prevInput,
       );
       const events = stepGame(game, input);
       for (const event of events) {
@@ -570,20 +595,7 @@ function Game() {
         if (isGameCode(event.code)) {
           event.preventDefault();
           const key = inputRef.current.press(event.code, event.repeat);
-          if (key && game && game.status === "playing") {
-            const p = game.player;
-            if (key === "up" && ((!p.grounded && p.usedDoubleJump) || p.mode === "slash")) {
-              bufferRef.current.bufferUp(game.frame);
-              inputRef.current.clearPulse("up");
-            }
-            if (
-              key === "attack" &&
-              ((!p.canShoot && !p.grounded) || p.mode === "slash")
-            ) {
-              bufferRef.current.bufferAttack(game.frame);
-              inputRef.current.clearPulse("attack");
-            }
-          }
+          if (key) notePress(key);
         }
         return;
       }
@@ -750,8 +762,9 @@ function Game() {
           onPointerDown={(event) => {
             if (screenRef.current !== "playing") return;
             event.preventDefault();
-            inputRef.current.press("Space", false);
-            window.setTimeout(() => inputRef.current.release("Space"), 90);
+            const key = inputRef.current.press("PointerAttack", false);
+            if (key) notePress(key);
+            window.setTimeout(() => inputRef.current.release("PointerAttack"), 90);
           }}
         />
 
