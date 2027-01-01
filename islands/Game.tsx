@@ -64,6 +64,43 @@ function levelLabel(internalLevel: number): string {
   return internalLevel > 15 ? `裏 ${internalLevel - 15}` : `LEVEL ${internalLevel}`;
 }
 
+/*
+ * Level select is an evacuation-route diagram, not a table: the fifteen
+ * stages are places along one route line that climbs, doubles back, and
+ * ends at the exit gate. Coordinates are percentages of the route plate.
+ * The reverse tab mirrors the whole plate, like the stages themselves.
+ */
+const ROUTE_POINTS: ReadonlyArray<readonly [number, number]> = [
+  [7, 80],
+  [17, 69],
+  [26, 78],
+  [35, 63],
+  [44, 71],
+  [53, 57],
+  [62, 65],
+  [71, 51],
+  [79, 59],
+  [88, 42],
+  [82, 27],
+  [68, 20],
+  [55, 29],
+  [42, 18],
+  [28, 26],
+];
+const ROUTE_EXIT: readonly [number, number] = [12, 14];
+
+/** One route segment, bent at a right angle halfway like a drawn route. */
+function routeSegment(
+  from: readonly [number, number],
+  to: readonly [number, number],
+  reverse: boolean,
+): string {
+  const x1 = reverse ? 100 - from[0] : from[0];
+  const x2 = reverse ? 100 - to[0] : to[0];
+  const midX = (x1 + x2) / 2;
+  return `M ${x1} ${from[1]} L ${midX} ${from[1]} L ${midX} ${to[1]} L ${x2} ${to[1]}`;
+}
+
 function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -632,14 +669,25 @@ function Game() {
     }, 30);
   };
 
-  const onGridKeyDown = (event: KeyboardEvent) => {
+  const onRouteKeyDown = (event: KeyboardEvent) => {
     const base = reverseTab ? 16 : 1;
     const index = selected - base;
     let nextIndex: number | null = null;
-    if (event.code === "ArrowRight" || event.code === "KeyD") nextIndex = index + 1;
-    else if (event.code === "ArrowLeft" || event.code === "KeyA") nextIndex = index - 1;
-    else if (event.code === "ArrowDown" || event.code === "KeyS") nextIndex = index + 5;
-    else if (event.code === "ArrowUp" || event.code === "KeyW") nextIndex = index - 5;
+    // Arrow keys walk the route: forward toward the exit, back toward start.
+    if (
+      event.code === "ArrowRight" ||
+      event.code === "ArrowDown" ||
+      event.code === "KeyD" ||
+      event.code === "KeyS"
+    )
+      nextIndex = index + 1;
+    else if (
+      event.code === "ArrowLeft" ||
+      event.code === "ArrowUp" ||
+      event.code === "KeyA" ||
+      event.code === "KeyW"
+    )
+      nextIndex = index - 1;
     if (nextIndex === null) return;
     event.preventDefault();
     const clamped = Math.max(0, Math.min(14, nextIndex));
@@ -735,7 +783,7 @@ function Game() {
         )}
 
         {screen === "select" && (
-          <div class="overlay overlay-select">
+          <div class={reverseTab ? "overlay overlay-select overlay-select-reverse" : "overlay overlay-select"}>
             <div class="select-head">
               <h2>面選択</h2>
               <div class="tabs" role="tablist" aria-label="通常と裏の切替">
@@ -774,12 +822,62 @@ function Game() {
             {!reverseUnlocked && (
               <p class="select-note">裏モードは通常15面をクリアすると開きます。</p>
             )}
-            <div class="level-grid" onKeyDown={onGridKeyDown}>
+            <div
+              class={reverseTab ? "route-plate route-reverse" : "route-plate"}
+              onKeyDown={onRouteKeyDown}
+            >
+              <svg
+                class="route-lines"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {ROUTE_POINTS.map((point, i) => {
+                  const internal = (reverseTab ? 16 : 1) + i;
+                  const entry = save.entries[internal - 1];
+                  const next = ROUTE_POINTS[i + 1] ?? ROUTE_EXIT;
+                  const state =
+                    entry?.state === "win"
+                      ? "route-done"
+                      : entry && entry.state !== "lock"
+                        ? "route-open"
+                        : "route-locked";
+                  return (
+                    <path
+                      key={internal}
+                      class={`route-segment ${state}`}
+                      d={routeSegment(point, next, reverseTab)}
+                      vector-effect="non-scaling-stroke"
+                    />
+                  );
+                })}
+              </svg>
+              <span
+                class="route-exit"
+                style={{
+                  left: `${reverseTab ? 100 - ROUTE_EXIT[0] : ROUTE_EXIT[0]}%`,
+                  top: `${ROUTE_EXIT[1]}%`,
+                }}
+                aria-hidden="true"
+              >
+                出口 EXIT
+              </span>
+              <span
+                class="route-start"
+                style={{
+                  left: `${reverseTab ? 100 - ROUTE_POINTS[0]![0] : ROUTE_POINTS[0]![0]}%`,
+                  top: `${ROUTE_POINTS[0]![1]}%`,
+                }}
+                aria-hidden="true"
+              >
+                現在地
+              </span>
               {Array.from({ length: 15 }, (_, i) => {
                 const internal = (reverseTab ? 16 : 1) + i;
                 const entry = save.entries[internal - 1];
                 const locked = !entry || entry.state === "lock";
                 const won = entry?.state === "win";
+                const point = ROUTE_POINTS[i]!;
                 return (
                   <button
                     key={internal}
@@ -795,7 +893,13 @@ function Game() {
                       selected === internal ? "level-selected" : "",
                       reverseTab ? "level-reverse" : "",
                     ].join(" ")}
+                    style={{
+                      left: `${reverseTab ? 100 - point[0] : point[0]}%`,
+                      top: `${point[1]}%`,
+                      "--tilt": `${((i * 37) % 5) - 2}deg`,
+                    }}
                     onFocus={() => setSelected(internal)}
+                    onMouseEnter={() => setSelected(internal)}
                     onClick={() => clickLevel(internal)}
                   >
                     <span class="level-number">{i + 1}</span>
@@ -825,7 +929,19 @@ function Game() {
                 ← タイトルへ
               </button>
               <p class="notice" role="status">
-                {notice || "矢印キーで選び、Enter で開始。星は投擲回数が少ないほど増えます。"}
+                {notice ||
+                  (() => {
+                    const entry = save.entries[selected - 1];
+                    const state =
+                      !entry || entry.state === "lock"
+                        ? "未解放"
+                        : entry.state === "win"
+                          ? `クリア済み ★${entry.stars}`
+                          : entry.played
+                            ? "挑戦中"
+                            : "NEW";
+                    return `${levelLabel(selected)}　${state}　PERFECT ≤ ${perfectLimit(selected)}投　矢印キーで経路をたどり、Enter で開始`;
+                  })()}
               </p>
               <span class="select-total">★ {totalStars} / 90</span>
             </div>
