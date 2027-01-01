@@ -693,13 +693,12 @@ function Game() {
 
         {screen === "title" && (
           <div class="overlay overlay-title">
-            <p class="title-kicker">NEON CITY ESCAPE</p>
             <h2 class="game-title">
               DISC
               <span>ESCAPE</span>
             </h2>
             <p class="title-lead">
-              光る円盤を投げ、跳ね返し、敵と仕掛けをくぐり抜けて
+              円盤を投げ、跳ね返し、敵と仕掛けをくぐり抜けて
               <br />
               出口の門へたどり着こう。全15面と、鏡像の裏15面。
             </p>
@@ -799,7 +798,7 @@ function Game() {
                     onFocus={() => setSelected(internal)}
                     onClick={() => clickLevel(internal)}
                   >
-                    <span class="level-number">{locked ? "🔒" : i + 1}</span>
+                    <span class="level-number">{i + 1}</span>
                     <span class="level-stars" aria-hidden="true">
                       {[0, 1, 2].map((s) => (
                         <span key={s} class={entry && s < entry.stars ? "star-on" : "star-off"}>
@@ -853,25 +852,25 @@ function Game() {
                 <section>
                   <h3>目的と星</h3>
                   <p>
-                    光る門（GOAL）に触れればクリアです。投擲回数が
+                    緑の出口の門に触れればクリアです。投擲回数が
                     PERFECT上限以下なら星3つ。回数が増えるほど星は減ります。
                     近接攻撃は投擲に数えません。
                   </p>
                   <p>
-                    ピンクのスイッチを円盤か近接で叩くと、対応するドアが開きます。
-                    淡い青のガラスは円盤で割れます。
+                    山吹色のスイッチを円盤か近接で叩くと、対応するドアが開きます。作動したスイッチは緑になります。
+                    ひびの入ったガラスは円盤で割れます。
                   </p>
                 </section>
                 <section>
                   <h3>敵とボーナス</h3>
                   <p>
                     敵は予告のあと円盤を投げるか、近づくと斬りかかります。
-                    黄色い「!」は投擲、赤い「!」は近接の合図です。
+                    山吹色の「!」は投擲、朱色の「!」は近接の合図です。
                     しゃがむ・スライドで敵の円盤をかわせます。
                   </p>
                   <p>
-                    紫の照準ボーナスを取ると、次に投げる円盤の軌跡が見えます。
-                    青のシールドは一度だけ被弾を防ぎます。
+                    群青の照準ボーナスを取ると、次に投げる円盤の軌跡が見えます。
+                    緑のシールドは一度だけ被弾を防ぎます。
                   </p>
                 </section>
                 <section>
@@ -1029,7 +1028,7 @@ function Game() {
           onClick={toggleMute}
           aria-label={settings.muted ? "音を出す" : "消音する"}
         >
-          {settings.muted ? "🔇 消音中" : "🔊 音あり"}
+          {settings.muted ? "消音中" : "音あり"}
         </button>
         <label class="toolbar-volume">
           音量
@@ -1046,12 +1045,12 @@ function Game() {
         </label>
         {screen === "playing" && (
           <button type="button" class="tool-btn" onClick={pauseGame}>
-            ⏸ ポーズ
+            ポーズ
           </button>
         )}
         {(screen === "playing" || screen === "paused") && (
           <button type="button" class="tool-btn" onClick={restartLevel}>
-            ↻ やり直し
+            やり直し
           </button>
         )}
         <button
@@ -1060,7 +1059,7 @@ function Game() {
           onClick={toggleFullscreen}
           aria-label={fullscreen ? "全画面表示をやめる" : "全画面表示にする"}
         >
-          {fullscreen ? "⤢ 全画面をやめる（F）" : "⛶ 全画面（F）"}
+          {fullscreen ? "全画面をやめる（F）" : "全画面（F）"}
         </button>
         <span class="toolbar-hint">
           ←→/AD 移動　↑/W ジャンプ×2　↓/S しゃがむ・スライド　Space 投げる／斬る　F 全画面
