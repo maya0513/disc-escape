@@ -85,6 +85,15 @@ function hash2(a: number, b: number): number {
 }
 
 // ---------------------------------------------------------------- particles
+//
+// Action feedback ("手応え") lives here and nowhere else: flat route-line
+// streaks, disc afterimages, enamel chips and dust, a small camera shake,
+// and squash/stretch on the hero. Everything is capped and short-lived so
+// busy levels stay cheap, and signal colours keep their one meaning —
+// ultramarine (paper on the reverse side) for the hero's actions,
+// vermilion for the enemy's, green for the exit and things made safe,
+// amber only where a switch or door still needs attention. No glow, no
+// heartbeat, no danger telegraphs beyond the ones the game already has.
 
 interface Particle {
   x: number;
@@ -93,29 +102,60 @@ interface Particle {
   vy: number;
   life: number;
   maxLife: number;
+  /** Frames to wait before appearing (staggered rings and shards). */
+  delay: number;
   size: number;
   color: string;
   gravity: number;
   drag: number;
-  shape: "spark" | "shard" | "dust" | "ring" | "dot";
+  shape: "spark" | "shard" | "dust" | "ring" | "dot" | "streak" | "arc" | "ghost";
   rotation: number;
   spin: number;
 }
+
+/** Hard cap: feedback must never cost the frame rate on heavy levels. */
+const MAX_PARTICLES = 420;
 
 export class Particles {
   private items: Particle[] = [];
   shake = 0;
   flash = 0;
   flashColor = "244,245,238";
+  /** 0..1, rises after the goal: the fog lifts and the way out opens up. */
+  fogClear = 0;
+  private fogClearing = false;
+  /** Hero squash on landing / stretch on jumping, -1..1, decays to 0. */
+  squash = 0;
+  /** Brief hero pulse when the disc is caught. */
+  catchPulse = 0;
+  private prevMode: string | null = null;
+  private prevVy = 0;
+  private slideFrames = 0;
 
   clear(): void {
     this.items = [];
     this.shake = 0;
     this.flash = 0;
+    this.fogClear = 0;
+    this.fogClearing = false;
+    this.squash = 0;
+    this.catchPulse = 0;
+    this.prevMode = null;
+    this.prevVy = 0;
+    this.slideFrames = 0;
+  }
+
+  /** Live particle count, for tests and the frame budget. */
+  get count(): number {
+    return this.items.length;
   }
 
   private add(p: Particle): void {
-    if (this.items.length < 700) this.items.push(p);
+    if (this.items.length < MAX_PARTICLES) this.items.push(p);
+  }
+
+  private heroColor(game: GameState): string {
+    return game.reverse ? "244,245,238" : "43,63,160";
   }
 
   burst(
@@ -137,6 +177,7 @@ export class Particles {
         vy: Math.sin(angle) * v - speed * 0.25,
         life,
         maxLife: life,
+        delay: 0,
         size: 1.6 + Math.random() * 2.8,
         color,
         gravity: 0.32,
@@ -149,23 +190,96 @@ export class Particles {
     }
   }
 
-  ring(x: number, y: number, color: string, size = 46): void {
+  /** Chips thrown mostly one way, so a hit reads as coming from somewhere. */
+  burstDir(
+    x: number,
+    y: number,
+    angle: number,
+    spread: number,
+    count: number,
+    color: string,
+    speed: number,
+    options: Partial<Particle> = {},
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const a = angle + (Math.random() - 0.5) * spread;
+      const v = speed * (0.35 + Math.random() * 0.9);
+      const life = 12 + Math.random() * 22;
+      this.add({
+        x,
+        y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        life,
+        maxLife: life,
+        delay: 0,
+        size: 1.6 + Math.random() * 2.6,
+        color,
+        gravity: 0.3,
+        drag: 0.98,
+        shape: "spark",
+        rotation: Math.random() * TAU,
+        spin: (Math.random() - 0.5) * 0.6,
+        ...options,
+      });
+    }
+  }
+
+  ring(x: number, y: number, color: string, size = 46, delay = 0): void {
     this.add({
-      x, y, vx: 0, vy: 0, life: 16, maxLife: 16, size, color,
+      x, y, vx: 0, vy: 0, life: 16, maxLife: 16, delay, size, color,
       gravity: 0, drag: 1, shape: "ring", rotation: 0, spin: 0,
     });
   }
 
-  dust(x: number, y: number, count: number, spread = 26): void {
+  /** One flat speed line: the route line, briefly torn loose. */
+  streak(
+    x: number,
+    y: number,
+    angle: number,
+    length: number,
+    color: string,
+    speed = 2,
+    life = 10,
+  ): void {
+    this.add({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life, maxLife: life, delay: 0, size: length, color,
+      gravity: 0, drag: 0.92, shape: "streak", rotation: angle, spin: 0,
+    });
+  }
+
+  /** A slash arc in front of the figure, opening toward `facing`. */
+  arc(x: number, y: number, facing: number, color: string, radius = 58): void {
+    this.add({
+      x, y, vx: facing * 1.6, vy: 0, life: 11, maxLife: 11, delay: 0,
+      size: radius, color, gravity: 0, drag: 0.94, shape: "arc",
+      rotation: facing, spin: 0,
+    });
+  }
+
+  /** A fading outline of the disc where it just was. */
+  ghost(x: number, y: number, color: string, radius = 12): void {
+    const life = 10;
+    this.add({
+      x, y, vx: 0, vy: 0, life, maxLife: life, delay: 0, size: radius, color,
+      gravity: 0, drag: 1, shape: "ghost", rotation: Math.random() * TAU, spin: 0.35,
+    });
+  }
+
+  dust(x: number, y: number, count: number, spread = 26, vxBias = 0): void {
     for (let i = 0; i < count; i++) {
       const life = 16 + Math.random() * 20;
       this.add({
         x: x + (Math.random() - 0.5) * spread,
         y: y - Math.random() * 4,
-        vx: (Math.random() - 0.5) * 2.4,
+        vx: vxBias + (Math.random() - 0.5) * 2.4,
         vy: -0.4 - Math.random() * 1.1,
         life,
         maxLife: life,
+        delay: 0,
         size: 3 + Math.random() * 6,
         color: "120,124,114",
         gravity: -0.015,
@@ -180,109 +294,298 @@ export class Particles {
   /** Continuous emitters driven once per simulation step by the island. */
   emitForState(game: GameState): void {
     const p = game.player;
+    if (game.status === "won") {
+      // After the goal the fog keeps lifting; a few paper motes drift up
+      // around the hero instead of a fanfare of particles.
+      if (game.frame % 3 === 0) {
+        this.streak(
+          p.x + (Math.random() - 0.5) * 130,
+          p.y - Math.random() * 30,
+          -Math.PI / 2 + (Math.random() - 0.5) * 0.5,
+          16 + Math.random() * 18,
+          game.reverse ? "244,245,238" : "10,124,66",
+          1.1,
+          22,
+        );
+      }
+      this.prevMode = p.mode;
+      this.prevVy = p.vy;
+      return;
+    }
     if (game.status !== "playing") return;
+
+    // Slide: a burst of dust and speed lines on entry, then a low spray
+    // trailing behind for as long as the slide lasts.
+    if (p.mode === "slide" && this.prevMode !== "slide") {
+      this.slideFrames = 0;
+      this.dust(p.x - p.facing * 10, p.y - 2, 8, 30, -p.facing * 2.2);
+      for (let i = 0; i < 4; i++) {
+        this.streak(
+          p.x - p.facing * (10 + i * 11),
+          p.y - 6 - i * 7,
+          p.facing > 0 ? Math.PI : 0,
+          46 + Math.random() * 26,
+          this.heroColor(game),
+          3.2,
+          9,
+        );
+      }
+    }
     if (p.mode === "slide" && Math.abs(p.vx) > 4) {
-      this.burst(p.x - p.facing * 16, p.y - 4, 2, "43,63,160", 3.2, {
-        gravity: 0.22, size: 1.8,
-      });
-      if (Math.random() < 0.5) this.dust(p.x - p.facing * 20, p.y - 2, 1, 12);
+      this.slideFrames += 1;
+      this.burstDir(
+        p.x - p.facing * 18, p.y - 3,
+        p.facing > 0 ? Math.PI - 0.35 : 0.35, 0.7,
+        2, "120,124,114", 3.4, { gravity: 0.34, size: 1.8 },
+      );
+      if (this.slideFrames % 2 === 0) this.dust(p.x - p.facing * 22, p.y - 2, 1, 12, -p.facing * 1.6);
+      if (this.slideFrames % 2 === 0) {
+        this.streak(
+          p.x - p.facing * 28, p.y - 10 - Math.random() * 16,
+          p.facing > 0 ? Math.PI : 0, 38 + Math.random() * 24,
+          this.heroColor(game), 2.6, 8,
+        );
+      }
     }
     if (p.mode === "run" && Math.abs(p.vx) > 13 && game.frame % 4 === 0) {
-      this.dust(p.x - p.facing * 12, p.y - 2, 1, 8);
+      this.dust(p.x - p.facing * 12, p.y - 2, 1, 8, -p.facing);
     }
+    // Falling fast leaves two short lines above the shoulders.
+    if (!p.grounded && p.vy > 17 && game.frame % 3 === 0) {
+      this.streak(p.x - 16, p.y - 58, -Math.PI / 2, 22, this.heroColor(game), 1.4, 7);
+      this.streak(p.x + 16, p.y - 58, -Math.PI / 2, 22, this.heroColor(game), 1.4, 7);
+    }
+    // A door on its way up shakes dust off its frame.
+    for (const door of game.doors) {
+      if (door.state === "opening" && game.frame % 2 === 0) {
+        this.dust(door.x + door.w / 2, door.y + door.h - 4, 2, door.w, 0);
+      }
+    }
+    // Disc afterimages: the ring where it was a blink ago, on top of the
+    // route-line trail, so the throw reads fast without glowing.
     for (const disc of game.discs) {
       if (disc.kind === "aim") continue;
       if (game.frame % 2 === 0) {
-        const life = 9;
-        this.add({
-          x: disc.x, y: disc.y, vx: 0, vy: 0, life, maxLife: life,
-          size: 4.5, color: disc.kind === "enemy" ? "214,58,31" : game.reverse ? "244,245,238" : "43,63,160",
-          gravity: 0, drag: 1, shape: "dot", rotation: 0, spin: 0,
-        });
+        this.ghost(
+          disc.x, disc.y,
+          disc.kind === "enemy" ? "214,58,31" : this.heroColor(game),
+          disc.phase === "return" ? 10 : 12,
+        );
+      }
+      // The return leg gets chevron streaks pointing home.
+      if (disc.phase === "return" && game.frame % 3 === 0) {
+        const tx = disc.kind === "enemy" ? disc.x : p.x;
+        const ty = disc.kind === "enemy" ? disc.y : p.y - 57;
+        const angle = Math.atan2(ty - disc.y, tx - disc.x);
+        this.streak(disc.x, disc.y, angle, 20, disc.kind === "enemy" ? "214,58,31" : this.heroColor(game), 2.4, 8);
       }
     }
+    this.prevMode = p.mode;
+    this.prevVy = p.vy;
   }
 
   spawnForEvent(event: GameEvent, game: GameState): void {
     const { x, y } = event;
+    const hero = this.heroColor(game);
+    const facing = game.player.facing;
     switch (event.kind) {
+      case "throw": {
+        // The disc tears off the hand: lines along the throw, one ghost
+        // ring left at the release point, dust kicked if grounded.
+        const disc = game.discs.find((d) => d.id === event.id);
+        const angle = disc ? Math.atan2(disc.vy, disc.vx) : facing > 0 ? 0 : Math.PI;
+        for (let i = 0; i < 5; i++) {
+          const off = (i - 2) * 7;
+          this.streak(
+            x - Math.cos(angle) * 6 - Math.sin(angle) * off,
+            y - Math.sin(angle) * 6 + Math.cos(angle) * off,
+            angle, 34 - Math.abs(i - 2) * 6, hero, 4.2, 9,
+          );
+        }
+        this.ghost(x, y, hero, 13);
+        this.ring(x, y, hero, 26);
+        if (game.player.grounded) this.dust(game.player.x, game.player.y - 2, 3, 20, -facing * 1.4);
+        break;
+      }
+      case "enemyShoot": {
+        const enemy = game.enemies.find((e) => e.id === event.id);
+        const dir = enemy?.facing ?? 1;
+        for (let i = 0; i < 3; i++) {
+          this.streak(x, y + (i - 1) * 8, dir > 0 ? 0 : Math.PI, 26, "214,58,31", 3.6, 8);
+        }
+        this.ghost(x, y, "214,58,31", 12);
+        break;
+      }
+      case "discBounce": {
+        // Enamel-plate clink, drawn: a star of short flat lines and chips
+        // in the thrower's colour, a small ring, the faintest shake.
+        const color = event.discKind === "enemy" ? "214,58,31" : hero;
+        for (let i = 0; i < 6; i++) {
+          this.streak(x, y, (i / 6) * TAU + Math.random() * 0.4, 15 + Math.random() * 9, color, 2.8, 8);
+        }
+        this.burst(x, y, 5, "120,124,114", 2.8, { gravity: 0.24, size: 1.7 });
+        this.ring(x, y, color, 24);
+        this.shake = Math.max(this.shake, 0.7);
+        break;
+      }
+      case "discReturn": {
+        // The turn for home: a ring at the far point and lines already
+        // pointing back at the thrower.
+        const color = event.discKind === "enemy" ? "214,58,31" : hero;
+        this.ring(x, y, color, 34);
+        if (event.discKind !== "enemy") {
+          const angle = Math.atan2(game.player.y - 57 - y, game.player.x - x);
+          for (let i = 0; i < 3; i++) {
+            this.streak(x, y + (i - 1) * 9, angle, 28, color, 3.4, 10);
+          }
+        }
+        break;
+      }
+      case "discCatch": {
+        // Caught clean: lines converge on the hand, a ring closes, and
+        // the hero pulses once. Enemy catches stay quiet.
+        if (event.discKind === "enemy") {
+          this.ring(x, y, "214,58,31", 22);
+          break;
+        }
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU;
+          this.streak(x + Math.cos(a) * 26, y + Math.sin(a) * 26, a + Math.PI, 18, hero, 3, 9);
+        }
+        this.ring(x, y, hero, 30);
+        this.catchPulse = 1;
+        break;
+      }
+      case "slash":
+        this.arc(x + facing * 16, y - 38, facing, hero, 62);
+        this.burstDir(x + facing * 40, y - 38, facing > 0 ? -0.2 : Math.PI + 0.2, 0.9, 7, hero, 4.2, { gravity: 0.06 });
+        break;
+      case "enemySlash": {
+        const enemy = game.enemies.find((e) => e.id === event.id);
+        const dir = enemy?.facing ?? 1;
+        this.arc(x + dir * 16, y - 57, dir, "214,58,31", 58);
+        this.burstDir(x + dir * 40, y - 57, dir > 0 ? -0.2 : Math.PI + 0.2, 0.9, 6, "214,58,31", 4, { gravity: 0.06 });
+        break;
+      }
       case "glassBreak":
-        this.burst(x, y, 26, "140,160,155", 6.5, { shape: "shard", size: 4.5, gravity: 0.42 });
-        this.burst(x, y, 10, "27,30,34", 3.5, { shape: "shard", size: 3 });
-        this.shake = Math.max(this.shake, 3);
+        this.burst(x, y, 24, "140,160,155", 6.5, { shape: "shard", size: 4.5, gravity: 0.42 });
+        this.burst(x, y, 8, "244,245,238", 4.5, { shape: "shard", size: 3.2, gravity: 0.38, delay: 2 });
+        this.burst(x, y, 8, "27,30,34", 3.5, { shape: "shard", size: 3, delay: 1 });
+        for (let i = 0; i < 5; i++) {
+          this.streak(x, y, Math.random() * TAU, 26 + Math.random() * 18, "140,160,155", 3.4, 9);
+        }
+        this.ring(x, y, "140,160,155", 40);
+        this.shake = Math.max(this.shake, 2.4);
         break;
       case "enemyDie":
-        this.burst(x, y - 46, 34, "214,58,31", 7, { gravity: 0.3 });
-        this.burst(x, y - 46, 16, "242,179,61", 4, { shape: "shard", size: 4 });
+        this.burst(x, y - 46, 26, "214,58,31", 7, { gravity: 0.3 });
+        this.burst(x, y - 46, 12, "242,179,61", 4.4, { shape: "shard", size: 4, delay: 1 });
+        this.burst(x, y - 46, 10, "27,30,34", 3.4, { shape: "shard", size: 3.4, delay: 3 });
         this.ring(x, y - 46, "214,58,31", 58);
-        this.shake = Math.max(this.shake, 4);
+        this.ring(x, y - 46, "242,179,61", 40, 4);
+        this.shake = Math.max(this.shake, 3.2);
         break;
-      case "land":
-        this.dust(x, y - 2, 7, 34);
+      case "land": {
+        // Heavier falls land heavier: dust thrown sideways, squash, and
+        // only a truly long drop moves the camera.
+        const fall = clamp(this.prevVy / 26, 0.25, 1.3);
+        this.dust(x, y - 2, Math.round(5 + fall * 6), 36, 0);
+        this.burstDir(x - 14, y - 3, Math.PI - 0.25, 0.5, 3, "120,124,114", 3 * fall, { gravity: 0.3, size: 1.8 });
+        this.burstDir(x + 14, y - 3, 0.25, 0.5, 3, "120,124,114", 3 * fall, { gravity: 0.3, size: 1.8 });
+        this.squash = Math.max(this.squash, 0.55 * fall);
+        if (fall > 0.95) this.shake = Math.max(this.shake, 1.6);
         break;
+      }
       case "jump":
-        this.dust(x, y - 2, 4, 22);
+        this.dust(x, y - 2, 5, 24, 0);
+        this.squash = Math.min(this.squash, -0.45);
         break;
       case "doubleJump":
-        this.ring(x, y - 8, game.reverse ? "244,245,238" : "43,63,160", 34);
-        this.burst(x, y - 6, 8, game.reverse ? "244,245,238" : "43,63,160", 3, { gravity: 0.05 });
+        // A second foothold drawn in the air: two rings, lines kicked down.
+        this.ring(x, y - 8, hero, 36);
+        this.ring(x, y - 8, hero, 24, 3);
+        for (let i = 0; i < 5; i++) {
+          this.streak(x + (i - 2) * 11, y - 4, Math.PI / 2 + (i - 2) * 0.22, 24, hero, 2.6, 9);
+        }
+        this.burst(x, y - 6, 7, hero, 3, { gravity: 0.05 });
+        this.squash = Math.min(this.squash, -0.6);
         break;
       case "switchActivate":
-        this.burst(x + 15, y + 15, 18, "10,124,66", 4.5, { gravity: 0.08 });
-        this.ring(x + 15, y + 15, "10,124,66", 44);
-        break;
-      case "bonusAim":
-        this.burst(x + 45, y - 40, 22, "43,63,160", 4, { gravity: -0.04 });
-        this.ring(x + 45, y - 40, "43,63,160", 52);
-        break;
-      case "bonusShield":
-        this.burst(x + 45, y - 40, 22, "10,124,66", 4, { gravity: -0.04 });
-        this.ring(x + 45, y - 40, "10,124,66", 52);
-        break;
-      case "shieldBlock":
-        this.ring(x, y - 38, "10,124,66", 62);
-        this.burst(x, y - 38, 14, "47,163,92", 4.5, { gravity: 0.05 });
-        this.shake = Math.max(this.shake, 2.5);
-        break;
-      case "playerHurt":
-        this.burst(x, y - 40, 20, "214,58,31", 5.5, { gravity: 0.25 });
-        this.flash = 0.35;
-        this.flashColor = "214,58,31";
-        this.shake = Math.max(this.shake, 6);
-        break;
-      case "playerDie":
-        this.burst(x, y - 40, 44, game.reverse ? "244,245,238" : "43,63,160", 7, {
-          gravity: 0.12,
-        });
-        this.ring(x, y - 40, "214,58,31", 76);
-        this.flash = 0.4;
-        this.flashColor = "214,58,31";
-        this.shake = Math.max(this.shake, 7);
-        break;
-      case "goal":
+        this.burst(x + 15, y + 15, 14, "10,124,66", 4.5, { gravity: 0.08 });
+        this.ring(x + 15, y + 15, "10,124,66", 46);
+        this.ring(x + 15, y + 15, "10,124,66", 30, 4);
         for (let i = 0; i < 3; i++) {
-          this.burst(x + 45, y + 45, 24, ["217,142,0", "10,124,66", "43,63,160"][i] ?? "217,142,0", 6, {
-            gravity: 0.16,
-          });
+          this.streak(x + 15 + (i - 1) * 12, y + 6, -Math.PI / 2, 22, "10,124,66", 2.2, 11);
         }
-        this.ring(x + 45, y + 45, "10,124,66", 84);
-        this.flash = 0.3;
-        this.flashColor = "10,124,66";
         break;
-      case "slash":
-      case "enemySlash":
-        this.burst(x + game.player.facing * 34, y - 38, 6, game.reverse ? "244,245,238" : "43,63,160", 3.4, { gravity: 0.05 });
-        break;
-      case "discBounce":
-        this.burst(x, y, 5, "120,124,114", 2.6, { gravity: 0.1, size: 1.7 });
+      case "doorCamera":
+        this.ring(x, y, "217,142,0", 44);
         break;
       case "doorOpening":
-        this.dust(x, y + 42, 10, 70);
-        this.shake = Math.max(this.shake, 2);
+        this.dust(x, y + 42, 12, 76, 0);
+        this.burstDir(x, y + 40, -Math.PI / 2, 1.6, 6, "120,124,114", 2.6, { gravity: 0.3, size: 2 });
+        this.shake = Math.max(this.shake, 1.8);
         break;
       case "doorOpen":
-        this.burst(x, y, 12, "10,124,66", 3, { gravity: 0.05 });
+        this.burst(x, y, 12, "10,124,66", 3.2, { gravity: 0.05 });
+        this.ring(x, y, "10,124,66", 52);
+        for (let i = 0; i < 3; i++) {
+          this.streak(x + (i - 1) * 16, y + 30, -Math.PI / 2, 26, "10,124,66", 2.2, 12);
+        }
         break;
+      case "bonusAim":
+        this.burst(x + 45, y - 40, 18, "43,63,160", 4, { gravity: -0.04 });
+        this.ring(x + 45, y - 40, "43,63,160", 52);
+        this.ring(x + 45, y - 40, "43,63,160", 34, 4);
+        break;
+      case "bonusShield":
+        this.burst(x + 45, y - 40, 18, "10,124,66", 4, { gravity: -0.04 });
+        this.ring(x + 45, y - 40, "10,124,66", 52);
+        this.ring(x + 45, y - 40, "10,124,66", 34, 4);
+        break;
+      case "shieldBlock":
+        this.ring(x, y - 38, "10,124,66", 64);
+        this.ring(x, y - 38, "10,124,66", 44, 3);
+        this.burst(x, y - 38, 12, "47,163,92", 4.5, { gravity: 0.05 });
+        this.shake = Math.max(this.shake, 2.2);
+        break;
+      case "playerHurt":
+        this.burst(x, y - 40, 18, "214,58,31", 5.5, { gravity: 0.25 });
+        this.flash = 0.26;
+        this.flashColor = "214,58,31";
+        this.shake = Math.max(this.shake, 4.5);
+        break;
+      case "playerDie":
+        this.burst(x, y - 40, 36, hero, 7, { gravity: 0.12 });
+        this.burst(x, y - 40, 12, "27,30,34", 4, { shape: "shard", size: 3.6, delay: 2 });
+        this.ring(x, y - 40, "214,58,31", 76);
+        this.ring(x, y - 40, hero, 50, 5);
+        this.flash = 0.32;
+        this.flashColor = "214,58,31";
+        this.shake = Math.max(this.shake, 5.5);
+        break;
+      case "goal": {
+        // Release, not fanfare: the fog starts lifting (see fogClear),
+        // green and paper lines rise through the gate, rings open slowly.
+        this.fogClearing = true;
+        for (let i = 0; i < 14; i++) {
+          this.streak(
+            x + 12 + Math.random() * 66,
+            y + 62 - Math.random() * 34,
+            -Math.PI / 2 + (Math.random() - 0.5) * 0.35,
+            20 + Math.random() * 22,
+            i % 3 === 0 ? "244,245,238" : "10,124,66",
+            2.6, 26,
+          );
+        }
+        this.burst(x + 45, y + 45, 18, "10,124,66", 5, { gravity: 0.1 });
+        this.burst(x + 45, y + 45, 10, "217,142,0", 4, { gravity: 0.14, delay: 3 });
+        this.ring(x + 45, y + 45, "10,124,66", 86);
+        this.ring(x + 45, y + 45, "10,124,66", 58, 6);
+        this.flash = 0.18;
+        this.flashColor = "244,245,238";
+        break;
+      }
       default:
         break;
     }
@@ -293,6 +596,10 @@ export class Particles {
     const dt = clamp(steps, 0, 3);
     if (dt <= 0) return;
     for (const p of this.items) {
+      if (p.delay > 0) {
+        p.delay -= dt;
+        continue;
+      }
       p.life -= dt;
       p.vy += p.gravity * dt;
       p.vx *= Math.pow(p.drag, dt);
@@ -306,14 +613,24 @@ export class Particles {
     if (this.shake < 0.05) this.shake = 0;
     this.flash *= Math.pow(0.86, dt);
     if (this.flash < 0.01) this.flash = 0;
+    this.squash *= Math.pow(0.78, dt);
+    if (Math.abs(this.squash) < 0.02) this.squash = 0;
+    this.catchPulse *= Math.pow(0.82, dt);
+    if (this.catchPulse < 0.02) this.catchPulse = 0;
+    if (this.fogClearing && this.fogClear < 1) {
+      // About a second and a half of lifting, easing out.
+      this.fogClear = Math.min(1, this.fogClear + dt * 0.022 * (1.15 - this.fogClear));
+    }
   }
 
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
+    ctx.lineCap = "round";
     for (const p of this.items) {
+      if (p.delay > 0) continue;
       const t = clamp(p.life / p.maxLife, 0, 1);
       const sx = p.x - camX;
       const sy = p.y - camY;
-      if (sx < -80 || sx > VIEW_W + 80 || sy < -80 || sy > VIEW_H + 80) continue;
+      if (sx < -90 || sx > VIEW_W + 90 || sy < -90 || sy > VIEW_H + 90) continue;
       if (p.shape === "ring") {
         const r = p.size * (1.15 - t * 0.85);
         ctx.strokeStyle = `rgba(${p.color},${(t * 0.8).toFixed(3)})`;
@@ -321,8 +638,39 @@ export class Particles {
         ctx.beginPath();
         ctx.arc(sx, sy, r, 0, TAU);
         ctx.stroke();
+      } else if (p.shape === "ghost") {
+        // Disc afterimage: the ring and one tick, fading where it was.
+        ctx.strokeStyle = `rgba(${p.color},${(t * 0.5).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sx, sy, p.size * (0.8 + t * 0.2), 0, TAU);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(sx + Math.cos(p.rotation) * p.size * 0.35, sy + Math.sin(p.rotation) * p.size * 0.35);
+        ctx.lineTo(sx + Math.cos(p.rotation) * p.size * 0.9, sy + Math.sin(p.rotation) * p.size * 0.9);
+        ctx.stroke();
+      } else if (p.shape === "streak") {
+        const len = p.size * (0.35 + t * 0.65);
+        ctx.strokeStyle = `rgba(${p.color},${(t * 0.75).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - Math.cos(p.rotation) * len, sy - Math.sin(p.rotation) * len);
+        ctx.stroke();
+      } else if (p.shape === "arc") {
+        // Two flat arcs sweeping open: the cut itself, then its echo.
+        const open = 1 - t;
+        for (const [scale, alpha, width] of [[1, 0.85, 7], [0.78, 0.4, 4]] as const) {
+          ctx.strokeStyle = `rgba(${p.color},${(t * alpha).toFixed(3)})`;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          const r = p.size * scale * (0.72 + open * 0.38);
+          if (p.rotation > 0) ctx.arc(sx, sy, r, -1.25 + open * 0.5, 0.85 - open * 0.2);
+          else ctx.arc(sx, sy, r, Math.PI - 0.85 + open * 0.2, Math.PI + 1.25 - open * 0.5);
+          ctx.stroke();
+        }
       } else if (p.shape === "dust") {
-        ctx.fillStyle = `rgba(${p.color},${(t * 0.16).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${p.color},${(t * 0.24).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(sx, sy, p.size * (1.6 - t * 0.6), 0, TAU);
         ctx.fill();
@@ -346,7 +694,6 @@ export class Particles {
       } else {
         ctx.strokeStyle = `rgba(${p.color},${t.toFixed(3)})`;
         ctx.lineWidth = Math.max(1, p.size * 0.55);
-        ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.lineTo(sx - p.vx * 1.7, sy - p.vy * 1.7);
@@ -2278,6 +2625,7 @@ function drawPlayer(
   camX: number,
   camY: number,
   frame: number,
+  particles: Particles,
 ): void {
   const p = game.player;
   const footY = pos.y - 2;
@@ -2329,7 +2677,11 @@ function drawPlayer(
   }
   ctx.save();
   ctx.translate(pos.x - camX, footY - camY);
-  ctx.scale(p.facing, 1);
+  // Squash on landing, stretch on jumping, one pulse on the catch —
+  // anchored at the feet so the figure never leaves the ground line.
+  const squash = particles.squash;
+  const pulse = particles.catchPulse * 0.05;
+  ctx.scale(p.facing * (1 + squash * 0.16 + pulse), 1 - squash * 0.2 + pulse);
   const style: FigureStyle = game.reverse
     ? {
         // The white figure of the reverse levels, on the ink ground.
@@ -2561,21 +2913,29 @@ function drawDiscs(
           : game.reverse
             ? "244,245,238"
             : "43,63,160";
+      // Chunked into a few polylines instead of one stroke per segment,
+      // so a long flight never costs more than ten strokes.
+      const chunks = 5;
       for (const [width, alphaScale, color] of [
         [8, 0.95, rgb],
         [2.6, 0.6, game.reverse ? "27,30,34" : "244,245,238"],
       ] as const) {
-        for (let i = 1; i < disc.trail.length; i++) {
-          const a = disc.trail[i - 1];
-          const b = disc.trail[i];
-          if (!a || !b) continue;
-          const t = i / disc.trail.length;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (let c = 0; c < chunks; c++) {
+          const from = Math.floor((c / chunks) * (disc.trail.length - 1));
+          const to = Math.floor(((c + 1) / chunks) * (disc.trail.length - 1));
+          if (to <= from) continue;
+          const t = (from + to) / 2 / disc.trail.length;
           ctx.strokeStyle = `rgba(${color},${((0.25 + 0.75 * t) * alphaScale).toFixed(3)})`;
           ctx.lineWidth = 2.5 + t * (width - 2.5);
-          ctx.lineCap = "round";
           ctx.beginPath();
-          ctx.moveTo(a.x - camX, a.y - camY);
-          ctx.lineTo(b.x - camX, b.y - camY);
+          for (let i = from; i <= to; i++) {
+            const point = disc.trail[i];
+            if (!point) continue;
+            if (i === from) ctx.moveTo(point.x - camX, point.y - camY);
+            else ctx.lineTo(point.x - camX, point.y - camY);
+          }
           ctx.stroke();
         }
       }
@@ -2731,11 +3091,13 @@ export function drawGame(
   const camY = camCy - VIEW_H / 2 + shakeY;
 
   drawSky(ctx, game.reverse);
+  // Reaching the exit lifts the fog: the way out literally clears.
+  const fogLeft = 1 - options.particles.fogClear * 0.94;
   drawParallaxLayer(ctx, game, camX, camY, "bg2");
-  drawFog(ctx, game.reverse, camX, frame, game.reverse ? 1 : 0.7);
+  drawFog(ctx, game.reverse, camX, frame, (game.reverse ? 1 : 0.7) * fogLeft);
   drawParallaxLayer(ctx, game, camX, camY, "bg1");
   drawMidground(ctx, game, camX, camY);
-  drawFog(ctx, game.reverse, camX, frame + 40, game.reverse ? 0.8 : 0.5);
+  drawFog(ctx, game.reverse, camX, frame + 40, (game.reverse ? 0.8 : 0.5) * fogLeft);
 
   drawDecor(ctx, game, camX, camY, false, frame);
   drawGoals(ctx, game, camX, camY, frame);
@@ -2752,11 +3114,11 @@ export function drawGame(
     drawEnemy(ctx, game, enemy, pos, camX, camY, frame);
   }
   const playerPos = interpPos(options.prev?.player, game.player, alpha);
-  drawPlayer(ctx, game, playerPos, camX, camY, frame);
+  drawPlayer(ctx, game, playerPos, camX, camY, frame, options.particles);
   drawDiscs(ctx, game, options.prev, alpha, camX, camY, frame);
   // Low ground fog hugging the bottom edge only.
   ctx.save();
-  ctx.globalAlpha = game.reverse ? 0.14 : 0.10;
+  ctx.globalAlpha = (game.reverse ? 0.14 : 0.10) * fogLeft;
   ctx.fillStyle = game.reverse ? "#9aa3ad" : PAPER;
   for (let i = 0; i < 4; i++) {
     const drift = ((frame * (0.2 + i * 0.06) + i * 300 - camX * 0.85) % 1100) - 175;

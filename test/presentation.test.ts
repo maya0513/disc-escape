@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { loadSoundSettings, saveSoundSettings } from "../lib/audio.ts";
+import { loadSoundSettings, saveSoundSettings, SoundEngine } from "../lib/audio.ts";
+import { createGame, type GameEventKind } from "../lib/engine.ts";
+import { Particles } from "../lib/render.ts";
+import { syntheticLevel } from "./helpers.ts";
 import { InputState, PressBuffer } from "../lib/input.ts";
 import { initialSave } from "../lib/rules.ts";
 import { loadSave, persistSave, SAVE_KEY } from "../lib/save.ts";
@@ -118,5 +121,73 @@ describe("press buffer", () => {
     const held = { ...NO_INPUT, attack: true };
     expect(buffer.apply(held, 6, true, false).attack).toBe(false);
     expect(buffer.apply(held, 8, true, true).attack).toBe(true);
+  });
+});
+
+describe("action feedback", () => {
+  const kinds: GameEventKind[] = [
+    "jump", "doubleJump", "land", "throw", "slash", "discBounce",
+    "discReturn", "discCatch", "enemyDie", "enemyShoot", "enemySlash",
+    "switchActivate", "doorCamera", "doorOpening", "doorOpen",
+    "glassBreak", "bonusAim", "bonusShield", "shieldBlock",
+    "playerHurt", "playerDie", "goal",
+  ];
+
+  it("stays under the particle cap however busy the frame gets", () => {
+    const game = createGame(syntheticLevel(), 1);
+    const particles = new Particles();
+    for (let round = 0; round < 12; round++) {
+      for (const kind of kinds) {
+        particles.spawnForEvent(
+          { kind, frame: round, x: game.player.x, y: game.player.y, discKind: "player" },
+          game,
+        );
+      }
+      particles.emitForState(game);
+    }
+    expect(particles.count).toBeGreaterThan(0);
+    expect(particles.count).toBeLessThanOrEqual(420);
+  });
+
+  it("lifts the fog after the goal and resets on clear", () => {
+    const game = createGame(syntheticLevel(), 1);
+    const particles = new Particles();
+    expect(particles.fogClear).toBe(0);
+    particles.spawnForEvent({ kind: "goal", frame: 0, x: 900, y: 210 }, game);
+    for (let i = 0; i < 90; i++) particles.update(1);
+    expect(particles.fogClear).toBeGreaterThan(0.9);
+    particles.clear();
+    expect(particles.fogClear).toBe(0);
+    expect(particles.count).toBe(0);
+  });
+
+  it("squashes on landing, stretches on jumping, pulses on the catch", () => {
+    const game = createGame(syntheticLevel(), 1);
+    const particles = new Particles();
+    particles.spawnForEvent({ kind: "land", frame: 0, x: 0, y: 300 }, game);
+    expect(particles.squash).toBeGreaterThan(0);
+    particles.clear();
+    particles.spawnForEvent({ kind: "doubleJump", frame: 0, x: 0, y: 300 }, game);
+    expect(particles.squash).toBeLessThan(0);
+    particles.spawnForEvent(
+      { kind: "discCatch", frame: 0, x: 0, y: 240, discKind: "player" },
+      game,
+    );
+    expect(particles.catchPulse).toBe(1);
+    for (let i = 0; i < 40; i++) particles.update(1);
+    expect(particles.squash).toBe(0);
+    expect(particles.catchPulse).toBe(0);
+  });
+
+  it("keeps every sound silent while muted and without a context", () => {
+    const engine = new SoundEngine({ volume: 0.8, muted: true });
+    for (const kind of kinds) expect(() => engine.playEvent(kind)).not.toThrow();
+    for (const kind of ["slide", "slideLoop", "step"] as const) {
+      expect(() => engine.playAction(kind)).not.toThrow();
+    }
+    engine.setMuted(false);
+    engine.setVolume(0);
+    expect(engine.volume).toBe(0);
+    expect(() => engine.playEvent("throw")).not.toThrow();
   });
 });

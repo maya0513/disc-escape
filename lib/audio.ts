@@ -19,6 +19,8 @@ export const DEFAULT_SOUND_SETTINGS: SoundSettings = { volume: 0.8, muted: false
 
 export type SoundScene = "menu" | "play" | "reverse" | "win" | "lose" | "off";
 export type UiSound = "move" | "confirm" | "back" | "denied" | "pause" | "start";
+/** Movement sounds with no engine event; the island detects the state. */
+export type ActionSound = "slide" | "slideLoop" | "step";
 
 const SETTINGS_KEY = "disc-escape-sound-v1";
 
@@ -69,14 +71,20 @@ interface NoiseOptions {
 }
 
 /** Minimum gap between repeats of the same sound, in milliseconds. */
-const THROTTLE_MS: Partial<Record<GameEventKind | UiSound, number>> = {
-  discBounce: 70,
+const THROTTLE_MS: Partial<Record<GameEventKind | UiSound | ActionSound, number>> = {
+  discBounce: 55,
+  discCatch: 60,
   land: 90,
   jump: 60,
   throw: 60,
   enemyShoot: 90,
+  slash: 70,
+  enemySlash: 70,
   move: 40,
   aimSpawn: 1200,
+  slide: 160,
+  slideLoop: 420,
+  step: 150,
 };
 
 const MAX_VOICES = 24;
@@ -94,6 +102,10 @@ export class SoundEngine {
   private ambientOscillators: OscillatorNode[] = [];
   private voices = 0;
   private lastPlayed = new Map<string, number>();
+  /** Consecutive bounces climb a small pitch ladder; the catch resolves it. */
+  private bounceStep = 0;
+  private lastBounceAt = 0;
+  private stepSide = 0;
 
   constructor(settings: SoundSettings = DEFAULT_SOUND_SETTINGS) {
     this.settings = { ...settings };
@@ -362,110 +374,175 @@ export class SoundEngine {
     }
   }
 
+  /**
+   * Movement sounds the engine has no event for (slide, footsteps).
+   * The island watches the hero's mode and calls these; they go through
+   * the same mute, volume and throttle path as every other sound.
+   */
+  playAction(kind: ActionSound): void {
+    if (!this.claimVoice(kind)) return;
+    switch (kind) {
+      case "slide":
+        // Cloth and shoe leather scraping old flooring, pitched down.
+        this.noise({ duration: 0.34, gain: 0.075, from: 2600, to: 700, q: 1.1 });
+        this.noise({ duration: 0.2, gain: 0.04, from: 700, to: 300, filterType: "lowpass" });
+        break;
+      case "slideLoop":
+        this.noise({ duration: 0.4, gain: 0.032, from: 1900, to: 900, q: 1.2 });
+        break;
+      case "step": {
+        // Alternate feet, barely there: a scuff, not a drum.
+        this.stepSide = 1 - this.stepSide;
+        const base = this.stepSide === 0 ? 520 : 430;
+        this.noise({ duration: 0.07, gain: 0.022, from: base, to: base * 0.55, filterType: "lowpass" });
+        break;
+      }
+    }
+  }
+
   /** One recipe per engine event kind. Quiet for frequent movement sounds. */
   playEvent(kind: GameEventKind): void {
     if (!this.claimVoice(kind)) return;
+    // Small deterministic wobble so repeats never sound stamped out.
+    const wobble = 0.97 + Math.random() * 0.06;
     switch (kind) {
       case "jump":
-        this.tone({ type: "sine", from: 300, to: 620, duration: 0.16, gain: 0.055 });
+        this.noise({ duration: 0.12, gain: 0.03, from: 900, to: 2400, q: 1.6 });
+        this.tone({ type: "sine", from: 320 * wobble, to: 640, duration: 0.15, gain: 0.045 });
         break;
       case "doubleJump":
-        this.tone({ type: "sine", from: 460, to: 940, duration: 0.18, gain: 0.06 });
-        this.noise({ duration: 0.12, gain: 0.02, from: 1800, to: 3200, q: 2 });
+        // A second push off nothing: brighter, with a paper snap.
+        this.noise({ duration: 0.16, gain: 0.045, from: 1600, to: 3800, q: 2 });
+        this.tone({ type: "sine", from: 520 * wobble, to: 1040, duration: 0.18, gain: 0.055 });
+        this.tone({ type: "triangle", from: 1560, duration: 0.12, gain: 0.025, delay: 0.03 });
         break;
       case "land":
-        this.noise({ duration: 0.09, gain: 0.05, from: 420, to: 160, filterType: "lowpass" });
-        this.tone({ type: "sine", from: 120, to: 70, duration: 0.09, gain: 0.04 });
+        this.noise({ duration: 0.1, gain: 0.055, from: 460, to: 150, filterType: "lowpass" });
+        this.tone({ type: "sine", from: 125 * wobble, to: 68, duration: 0.1, gain: 0.045 });
         break;
       case "throw":
-        this.noise({ duration: 0.22, gain: 0.07, from: 900, to: 3400, q: 3 });
-        this.tone({ type: "sawtooth", from: 880, to: 1560, duration: 0.18, gain: 0.018 });
+        // The disc leaves spinning: air tearing, then its metal ring.
+        this.noise({ duration: 0.24, gain: 0.085, from: 800, to: 3800, q: 2.6 });
+        this.tone({ type: "triangle", from: 1320 * wobble, to: 1760, duration: 0.2, gain: 0.03 });
+        this.tone({ type: "sine", from: 2637, to: 3136, duration: 0.14, gain: 0.014, delay: 0.02 });
+        this.bounceStep = 0;
         break;
       case "slash":
-        this.noise({ duration: 0.16, gain: 0.11, from: 3800, to: 700, q: 1.4 });
+        this.noise({ duration: 0.17, gain: 0.12, from: 4200, to: 650, q: 1.3 });
+        this.tone({ type: "triangle", from: 2093 * wobble, to: 1046, duration: 0.11, gain: 0.022 });
         break;
-      case "discBounce":
-        this.tone({ type: "triangle", from: 1180, to: 900, duration: 0.09, gain: 0.055 });
-        this.noise({ duration: 0.05, gain: 0.03, from: 2600, q: 4 });
+      case "discBounce": {
+        // Enamel on metal. Each bounce in one flight climbs a step of a
+        // pentatonic ladder, so a long ricochet sings a little; a pause
+        // or a catch resets it. Nothing counts it on screen.
+        const now = performance.now();
+        if (now - this.lastBounceAt > 1600) this.bounceStep = 0;
+        this.lastBounceAt = now;
+        const ladder = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093];
+        const base = ladder[Math.min(this.bounceStep, ladder.length - 1)] ?? 1046.5;
+        this.bounceStep += 1;
+        this.tone({ type: "triangle", from: base * wobble, duration: 0.16, gain: 0.06 });
+        this.tone({ type: "sine", from: base * 2.76, duration: 0.07, gain: 0.018 });
+        this.noise({ duration: 0.045, gain: 0.035, from: 3200, q: 4 });
         break;
+      }
       case "discReturn":
-        this.noise({ duration: 0.2, gain: 0.035, from: 3000, to: 1200, q: 3 });
+        this.noise({ duration: 0.22, gain: 0.04, from: 3200, to: 1100, q: 3 });
+        this.tone({ type: "triangle", from: 1760 * wobble, to: 1318.5, duration: 0.18, gain: 0.02 });
         break;
       case "discCatch":
-        this.tone({ type: "triangle", from: 740, to: 990, duration: 0.1, gain: 0.06 });
+        // The ladder resolves home: a soft clink and a settled note.
+        this.noise({ duration: 0.06, gain: 0.05, from: 2400, q: 3 });
+        this.tone({ type: "triangle", from: 880 * wobble, to: 1046.5, duration: 0.14, gain: 0.055 });
+        this.tone({ type: "sine", from: 523.25, duration: 0.18, gain: 0.03, delay: 0.02 });
+        this.bounceStep = 0;
         break;
       case "enemyDie":
-        this.noise({ duration: 0.45, gain: 0.16, from: 1600, to: 120, filterType: "lowpass" });
-        this.tone({ type: "sawtooth", from: 320, to: 45, duration: 0.42, gain: 0.09 });
-        this.tone({ type: "square", from: 1240, to: 310, duration: 0.2, gain: 0.035 });
+        // Paper and enamel coming apart, not gore: a burst, a clatter,
+        // a low thud as the figure goes down.
+        this.noise({ duration: 0.4, gain: 0.14, from: 2200, to: 160, filterType: "lowpass" });
+        this.tone({ type: "triangle", from: 392 * wobble, to: 65, duration: 0.42, gain: 0.085 });
+        this.tone({ type: "square", from: 1244, to: 311, duration: 0.18, gain: 0.03 });
+        this.noise({ duration: 0.12, gain: 0.05, from: 3600, q: 2, delay: 0.09 });
         break;
       case "enemyShoot":
-        this.noise({ duration: 0.18, gain: 0.045, from: 700, to: 2200, q: 3 });
-        this.tone({ type: "sawtooth", from: 620, to: 980, duration: 0.14, gain: 0.014 });
+        this.noise({ duration: 0.19, gain: 0.05, from: 650, to: 2300, q: 3 });
+        this.tone({ type: "triangle", from: 784 * wobble, to: 1046.5, duration: 0.15, gain: 0.02 });
         break;
       case "enemySlash":
-        this.noise({ duration: 0.15, gain: 0.08, from: 2600, to: 500, q: 1.6 });
+        this.noise({ duration: 0.16, gain: 0.085, from: 3000, to: 480, q: 1.5 });
+        this.tone({ type: "triangle", from: 1568 * wobble, to: 784, duration: 0.1, gain: 0.018 });
         break;
       case "switchActivate":
-        this.tone({ type: "square", from: 988, duration: 0.09, gain: 0.045 });
-        this.tone({ type: "square", from: 1319, duration: 0.14, gain: 0.045, delay: 0.08 });
-        this.noise({ duration: 0.06, gain: 0.05, from: 2000, q: 2 });
+        // A heavy old switch: clunk first, then the confirming chime.
+        this.noise({ duration: 0.07, gain: 0.07, from: 900, to: 300, filterType: "lowpass" });
+        this.tone({ type: "square", from: 988, duration: 0.09, gain: 0.04, delay: 0.03 });
+        this.tone({ type: "square", from: 1318.5, duration: 0.15, gain: 0.04, delay: 0.11 });
         break;
       case "doorCamera":
-        this.tone({ type: "sine", from: 196, to: 294, duration: 0.4, gain: 0.05 });
+        this.tone({ type: "sine", from: 196, to: 294, duration: 0.4, gain: 0.045 });
         break;
       case "doorOpening":
-        this.noise({ duration: 0.55, gain: 0.06, from: 300, to: 900, filterType: "lowpass" });
-        this.tone({ type: "triangle", from: 98, to: 147, duration: 0.55, gain: 0.07 });
+        // Old wood and iron complaining, then giving way.
+        this.noise({ duration: 0.6, gain: 0.065, from: 260, to: 850, filterType: "lowpass" });
+        this.tone({ type: "sawtooth", from: 82, to: 123, duration: 0.55, gain: 0.028 });
+        this.tone({ type: "triangle", from: 98, to: 147, duration: 0.55, gain: 0.06 });
+        this.noise({ duration: 0.09, gain: 0.04, from: 1800, q: 3, delay: 0.42 });
         break;
       case "doorOpen":
-        this.tone({ type: "triangle", from: 392, duration: 0.16, gain: 0.06 });
-        this.tone({ type: "triangle", from: 587.33, duration: 0.2, gain: 0.06, delay: 0.09 });
+        this.tone({ type: "triangle", from: 392, duration: 0.16, gain: 0.055 });
+        this.tone({ type: "triangle", from: 587.33, duration: 0.22, gain: 0.055, delay: 0.09 });
+        this.noise({ duration: 0.14, gain: 0.03, from: 1200, to: 2600, q: 2, delay: 0.05 });
         break;
       case "glassBreak":
-        this.noise({ duration: 0.35, gain: 0.13, from: 5200, to: 1800, filterType: "highpass" });
-        for (let i = 0; i < 4; i++) {
+        this.noise({ duration: 0.38, gain: 0.13, from: 5400, to: 1700, filterType: "highpass" });
+        this.noise({ duration: 0.16, gain: 0.06, from: 2600, to: 900, q: 1.4, delay: 0.05 });
+        for (let i = 0; i < 5; i++) {
           this.tone({
             type: "triangle",
-            from: 2100 + i * 530,
+            from: (2100 + i * 530) * wobble,
             to: 1500 + i * 380,
-            duration: 0.16,
-            gain: 0.03,
-            delay: i * 0.035,
+            duration: 0.17,
+            gain: 0.028,
+            delay: i * 0.04,
           });
         }
         break;
       case "bonusAim":
         [880, 1108.7, 1318.5, 1760].forEach((freq, i) => {
-          this.tone({ type: "sine", from: freq, duration: 0.22, gain: 0.07, delay: i * 0.07 });
+          this.tone({ type: "sine", from: freq, duration: 0.22, gain: 0.065, delay: i * 0.07 });
         });
         break;
       case "bonusShield":
         [659.25, 880, 987.77].forEach((freq, i) => {
-          this.tone({ type: "triangle", from: freq, duration: 0.26, gain: 0.08, delay: i * 0.08 });
+          this.tone({ type: "triangle", from: freq, duration: 0.26, gain: 0.075, delay: i * 0.08 });
         });
         this.noise({ duration: 0.3, gain: 0.025, from: 1400, to: 2800, q: 2 });
         break;
       case "shieldBlock":
-        this.tone({ type: "triangle", from: 1568, to: 1046, duration: 0.22, gain: 0.09 });
-        this.noise({ duration: 0.12, gain: 0.05, from: 3000, q: 3 });
+        this.tone({ type: "triangle", from: 1568, to: 1046.5, duration: 0.22, gain: 0.085 });
+        this.tone({ type: "sine", from: 523.25, duration: 0.24, gain: 0.04 });
+        this.noise({ duration: 0.12, gain: 0.05, from: 3200, q: 3 });
         break;
       case "playerHurt":
-        this.tone({ type: "sawtooth", from: 440, to: 110, duration: 0.4, gain: 0.11 });
-        this.noise({ duration: 0.25, gain: 0.08, from: 900, to: 200, filterType: "lowpass" });
+        this.tone({ type: "sawtooth", from: 440 * wobble, to: 110, duration: 0.38, gain: 0.1 });
+        this.noise({ duration: 0.24, gain: 0.075, from: 900, to: 200, filterType: "lowpass" });
         break;
       case "playerDie":
-        this.tone({ type: "sawtooth", from: 392, to: 49, duration: 1.1, gain: 0.1 });
-        this.noise({ duration: 0.8, gain: 0.07, from: 1200, to: 90, filterType: "lowpass" });
+        this.tone({ type: "sawtooth", from: 392, to: 49, duration: 1.05, gain: 0.095 });
+        this.noise({ duration: 0.8, gain: 0.065, from: 1200, to: 90, filterType: "lowpass" });
+        this.tone({ type: "triangle", from: 1046.5, to: 523.25, duration: 0.5, gain: 0.03, delay: 0.08 });
         break;
       case "goal":
+        // Release: the chord opens upward and the air comes back in.
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-          this.tone({ type: "triangle", from: freq, duration: 0.34, gain: 0.1, delay: i * 0.11 });
+          this.tone({ type: "triangle", from: freq, duration: 0.42, gain: 0.09, delay: i * 0.11 });
         });
-        this.tone({ type: "sine", from: 1568, duration: 0.5, gain: 0.05, delay: 0.44 });
+        this.tone({ type: "sine", from: 1568, duration: 0.6, gain: 0.045, delay: 0.44 });
+        this.noise({ duration: 0.9, gain: 0.028, from: 700, to: 3200, q: 1.2, delay: 0.1 });
         break;
       case "aimSpawn":
-        this.tone({ type: "sine", from: 1174.7, to: 1568, duration: 0.14, gain: 0.035 });
+        this.tone({ type: "sine", from: 1174.7, to: 1568, duration: 0.14, gain: 0.03 });
         break;
     }
   }

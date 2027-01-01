@@ -118,6 +118,10 @@ function Game() {
   const baseDataRef = useRef<LevelData | null>(null);
   const prevSnapshotRef = useRef<PositionSnapshot | null>(null);
   const particlesRef = useRef(new Particles());
+  // Presentation-only movement tracking for slide and footstep sounds.
+  const prevModeRef = useRef<string | null>(null);
+  const slideSoundRef = useRef(0);
+  const stepSoundRef = useRef(0);
   const soundRef = useRef<SoundEngine | null>(null);
   const inputRef = useRef(new InputState());
   const bufferRef = useRef(new PressBuffer());
@@ -210,6 +214,7 @@ function Game() {
       });
       prevSnapshotRef.current = null;
       particlesRef.current.clear();
+      prevModeRef.current = null;
       inputRef.current.clear();
       bufferRef.current.clear();
       endStepsRef.current = 0;
@@ -236,6 +241,7 @@ function Game() {
     gameRef.current = resetGame(game, data);
     prevSnapshotRef.current = null;
     particlesRef.current.clear();
+    prevModeRef.current = null;
     inputRef.current.clear();
     bufferRef.current.clear();
     endStepsRef.current = 0;
@@ -388,10 +394,32 @@ function Game() {
             firstClear: before?.state !== "win",
           });
           updateSave(applyWin(saveRef.current, game.internalLevel, game.throws));
+          // The ambient bed opens up while the fog lifts, before the
+          // result screen arrives.
+          sound().setScene("win");
         }
         if (event.kind === "playerDie") {
           endRecordedRef.current = true;
+          sound().setScene("lose");
         }
+      }
+      // Slide and footstep sounds have no engine event; watch the mode.
+      if (game.status === "playing") {
+        const mode = game.player.mode;
+        if (mode === "slide" && prevModeRef.current !== "slide") {
+          sound().playAction("slide");
+          slideSoundRef.current = 0;
+        } else if (mode === "slide") {
+          slideSoundRef.current += 1;
+          if (slideSoundRef.current % 16 === 0) sound().playAction("slideLoop");
+        }
+        if (mode === "run" && game.player.grounded && Math.abs(game.player.vx) > 8) {
+          stepSoundRef.current += 1;
+          if (stepSoundRef.current % 9 === 0) sound().playAction("step");
+        } else {
+          stepSoundRef.current = 0;
+        }
+        prevModeRef.current = mode;
       }
       particlesRef.current.emitForState(game);
       if (game.status !== "playing" && screenRef.current === "playing") {
