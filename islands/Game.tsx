@@ -71,21 +71,21 @@ function levelLabel(internalLevel: number): string {
  * The reverse tab mirrors the whole plate, like the stages themselves.
  */
 const ROUTE_POINTS: ReadonlyArray<readonly [number, number]> = [
-  [7, 80],
-  [17, 69],
-  [26, 78],
-  [35, 63],
-  [44, 71],
-  [53, 57],
-  [62, 65],
-  [71, 51],
-  [79, 59],
-  [88, 42],
-  [82, 27],
-  [68, 20],
-  [55, 29],
-  [42, 18],
-  [28, 26],
+  [6, 80],
+  [16.5, 64],
+  [26, 77],
+  [36.5, 59],
+  [46, 72],
+  [56.5, 54],
+  [66, 67],
+  [76.5, 49],
+  [86, 62],
+  [92, 40],
+  [83, 24],
+  [70, 15],
+  [57, 27],
+  [44, 16],
+  [30, 25],
 ];
 const ROUTE_EXIT: readonly [number, number] = [12, 14];
 
