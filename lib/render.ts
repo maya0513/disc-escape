@@ -571,6 +571,242 @@ function drawParallaxLayer(
   }
 }
 
+
+/** Flat translucent fog bands. They drift slowly and never cover the
+ *  playfield centre at full strength, so signals stay readable. */
+function drawFog(
+  ctx: CanvasRenderingContext2D,
+  reverse: boolean,
+  camX: number,
+  frame: number,
+  strength: number,
+): void {
+  const bands = 5;
+  for (let i = 0; i < bands; i++) {
+    const speed = 0.12 + i * 0.05;
+    const drift = (frame * speed + i * 260 - camX * (0.1 + i * 0.04)) % 1100;
+    const cx = drift - 175;
+    const cy = 60 + i * 105 + Math.sin(frame * 0.008 + i * 1.7) * 10;
+    const rx = 300 + (i % 3) * 90;
+    const ry = 26 + (i % 2) * 14;
+    ctx.save();
+    ctx.globalAlpha = strength * (reverse ? 0.17 : 0.20);
+    ctx.fillStyle = reverse ? "#9aa3ad" : PAPER;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+    ctx.ellipse(cx + rx * 0.55, cy + 8, rx * 0.6, ry * 0.8, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Cracks and stains on a background surface, seeded so they never move. */
+function drawDecay(
+  ctx: CanvasRenderingContext2D,
+  seed: number,
+  sx: number,
+  sy: number,
+  w: number,
+  h: number,
+  reverse: boolean,
+): void {
+  const line = reverse ? "rgba(244,245,238,0.14)" : "rgba(27,30,34,0.22)";
+  const stain = reverse ? "rgba(0,0,0,0.25)" : "rgba(27,30,34,0.10)";
+  // A branching crack from a seeded point.
+  let x = sx + w * (0.2 + hash2(seed, 41) * 0.6);
+  let y = sy + h * 0.08;
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  for (let i = 0; i < 5; i++) {
+    x += (hash2(seed, 50 + i) - 0.5) * 34;
+    y += h * (0.1 + hash2(seed, 60 + i) * 0.12);
+    ctx.lineTo(x, y);
+    if (i === 2) {
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (hash2(seed, 70) - 0.5) * 60, y + h * 0.14);
+      ctx.moveTo(x, y);
+    }
+  }
+  ctx.stroke();
+  // Damp stains creeping from the bottom edge.
+  ctx.fillStyle = stain;
+  for (let i = 0; i < 3; i++) {
+    const sw = w * (0.14 + hash2(seed, 80 + i) * 0.2);
+    const sh = h * (0.1 + hash2(seed, 90 + i) * 0.22);
+    const stx = sx + hash2(seed, 100 + i) * Math.max(1, w - sw);
+    ctx.beginPath();
+    ctx.ellipse(stx + sw / 2, sy + h, sw / 2, sh, 0, Math.PI, TAU);
+    ctx.fill();
+  }
+}
+
+/** A broken window: frame, missing panes, one jagged shard left. */
+function drawBrokenWindow(
+  ctx: CanvasRenderingContext2D,
+  seed: number,
+  sx: number,
+  sy: number,
+  w: number,
+  h: number,
+  reverse: boolean,
+): void {
+  const frameCol = reverse ? "#2c313a" : ENAMEL_MID;
+  const pane = reverse ? "rgba(154,163,173,0.20)" : "rgba(244,245,238,0.55)";
+  ctx.fillStyle = frameCol;
+  ctx.fillRect(sx, sy, w, h);
+  const cols = 2;
+  const rows = 3;
+  const pw = (w - 12) / cols;
+  const ph = (h - 12) / rows;
+  for (let cx = 0; cx < cols; cx++) {
+    for (let cy = 0; cy < rows; cy++) {
+      const px = sx + 6 + cx * pw;
+      const py = sy + 6 + cy * ph;
+      const roll = hash2(seed, cx * 7 + cy * 13);
+      if (roll < 0.35) {
+        // Missing pane: dark hole with a jagged shard.
+        ctx.fillStyle = reverse ? "#0c0e10" : "#565d52";
+        ctx.fillRect(px, py, pw - 3, ph - 3);
+        ctx.fillStyle = pane;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + (pw - 3) * (0.3 + roll), py);
+        ctx.lineTo(px, py + (ph - 3) * 0.55);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = pane;
+        ctx.fillRect(px, py, pw - 3, ph - 3);
+        if (roll > 0.8) {
+          flatLine(ctx, px + 3, py + ph - 6, px + pw - 8, py + 4, frameCol, 1.4);
+        }
+      }
+    }
+  }
+}
+
+/** A fallen chair silhouette, kept low-contrast so it reads as scenery. */
+function drawFallenChair(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  reverse: boolean,
+  flip: boolean,
+): void {
+  const col = reverse ? "#2c313a" : ENAMEL_MID;
+  ctx.save();
+  ctx.translate(sx, sy);
+  if (flip) ctx.scale(-1, 1);
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 5;
+  ctx.lineCap = "square";
+  ctx.beginPath();
+  // Seat tipped over, backrest on the floor, legs in the air.
+  ctx.moveTo(-26, 0);
+  ctx.lineTo(10, -4);
+  ctx.lineTo(30, -26);
+  ctx.moveTo(10, -4);
+  ctx.lineTo(16, -34);
+  ctx.moveTo(-14, -2);
+  ctx.lineTo(-20, -30);
+  ctx.moveTo(2, -3);
+  ctx.lineTo(2, -30);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A cable hanging from above with a dead lamp at the end. */
+function drawHangingCable(
+  ctx: CanvasRenderingContext2D,
+  seed: number,
+  sx: number,
+  sy: number,
+  reverse: boolean,
+  frame: number,
+): void {
+  const col = reverse ? "#3a4048" : "#8b9182";
+  const sway = Math.sin(frame * 0.02 + seed * 12) * 4;
+  const len = 70 + hash2(seed, 7) * 60;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(sx + sway, sy + len * 0.6, sx + sway * 1.6, sy + len);
+  ctx.stroke();
+  const lx = sx + sway * 1.6;
+  const ly = sy + len;
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(lx - 13, ly + 14);
+  ctx.lineTo(lx - 5, ly);
+  ctx.lineTo(lx + 5, ly);
+  ctx.lineTo(lx + 13, ly + 14);
+  ctx.closePath();
+  ctx.fill();
+  // The lamp is dead: a dull disc, no light.
+  ctx.fillStyle = reverse ? "#565d66" : ENAMEL_DIM;
+  ctx.beginPath();
+  ctx.arc(lx, ly + 17, 4, 0, TAU);
+  ctx.fill();
+}
+
+const midgroundCache = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Midground building row, pre-rendered once per side (normal/reverse)
+ * into a tile and blitted with parallax, so heavy levels stay cheap.
+ */
+function drawMidground(
+  ctx: CanvasRenderingContext2D,
+  game: GameState,
+  camX: number,
+  camY: number,
+): void {
+  const key = game.reverse ? "reverse" : "normal";
+  let tile = midgroundCache.get(key);
+  if (!tile) {
+    tile = document.createElement("canvas");
+    tile.width = 900;
+    tile.height = VIEW_H;
+    const tctx = tile.getContext("2d");
+    if (!tctx) return;
+    const base = game.reverse ? "#20242b" : "#c9cdc0";
+    for (let i = 0; i < 5; i++) {
+      const bw = 130 + hash2(i, 21) * 90;
+      const bh = 240 + hash2(i, 22) * 240;
+      const bx = i * 190 + hash2(i, 23) * 30;
+      const by = VIEW_H - bh;
+      tctx.fillStyle = base;
+      tctx.fillRect(bx, by, bw, bh);
+      // Broken roofline.
+      tctx.fillRect(bx + bw * 0.15, by - 16, bw * 0.4, 16);
+      if (hash2(i, 24) > 0.5) tctx.fillRect(bx + bw * 0.7, by - 30, 8, 30);
+      // A few broken windows, most panes dark.
+      for (let wy = 0; wy < 5; wy++) {
+        for (let wx = 0; wx < 3; wx++) {
+          if (hash2(i * 31 + wx, wy * 17) < 0.45) continue;
+          const px = bx + 16 + wx * ((bw - 32) / 3);
+          const py = by + 24 + wy * ((bh - 48) / 5);
+          drawBrokenWindow(tctx, i * 100 + wx * 7 + wy, px, py, 26, 38, game.reverse);
+        }
+      }
+      drawDecay(tctx, i * 37 + 5, bx, by, bw, bh, game.reverse);
+    }
+    midgroundCache.set(key, tile);
+  }
+  const factor = 0.62;
+  const offset = -(((camX * factor) % 900) + 900) % 900;
+  const yOff = clamp(-camY * 0.08, -30, 30);
+  ctx.save();
+  ctx.globalAlpha = game.reverse ? 0.9 : 0.55;
+  for (let x = offset - 900; x < VIEW_W; x += 900) {
+    ctx.drawImage(tile, x, yOff + 40);
+  }
+  ctx.restore();
+}
+
 /** In-world decoration behind (depth<0) and in front of (depth>0) the action. */
 function drawDecor(
   ctx: CanvasRenderingContext2D,
@@ -622,15 +858,11 @@ function drawDecor(
       continue;
     }
     if (variant === 0) {
-      const w = Math.min(54, rect.w * 0.6);
+      const w = Math.min(64, rect.w * 0.7);
       const x = sx + (rect.w - w) / 2;
-      ctx.fillStyle = dim;
-      ctx.fillRect(x, sy, w, rect.h);
-      flatLine(ctx, x + w / 2, sy + 8, x + w / 2, sy + rect.h - 8, mid, 3);
-      ctx.fillStyle = mid;
-      for (let y = sy + 26; y < sy + rect.h - 12; y += 44) {
-        ctx.fillRect(x + w / 2 - 5, y, 10, 3);
-      }
+      const h = Math.min(rect.h, 150);
+      drawBrokenWindow(ctx, Math.floor(seed * 997), x, sy, w, h, game.reverse);
+      drawDecay(ctx, Math.floor(seed * 613), sx, sy, rect.w, rect.h, game.reverse);
     } else if (variant === 1) {
       ctx.strokeStyle = mid;
       ctx.lineWidth = 6;
@@ -644,6 +876,8 @@ function drawDecor(
       ctx.globalAlpha = 0.55;
       ctx.fillRect(sx + 18, sy + rect.h * 0.3, rect.w - 36, rect.h * 0.7);
       ctx.globalAlpha = 1;
+      drawDecay(ctx, Math.floor(seed * 389), sx, sy, rect.w, rect.h, game.reverse);
+      drawFallenChair(ctx, sx + rect.w / 2, sy + rect.h - 4, game.reverse, seed > 0.5);
     } else if (variant === 2) {
       ctx.fillStyle = dim;
       ctx.fillRect(sx + 6, sy + 10, rect.w - 12, Math.min(rect.h - 20, 150));
@@ -654,11 +888,14 @@ function drawDecor(
       for (let i = 0; i < 4; i++) {
         ctx.fillRect(sx + 20, sy + 34 + i * 18, rect.w - 40, 7);
       }
+      // Dead indicator lamps: dull, never a signal colour.
+      ctx.fillStyle = game.reverse ? "#454c56" : "#a8ad9e";
       for (let i = 0; i < 3; i++) {
-        const on = Math.sin(frame * 0.07 + seed * 20 + i * 2.1) > 0;
-        ctx.fillStyle = on ? EXIT_GREEN : mid;
-        ctx.fillRect(sx + 20 + i * 18, sy + 20, 8, 8);
+        ctx.beginPath();
+        ctx.arc(sx + 24 + i * 18, sy + 24, 4, 0, TAU);
+        ctx.fill();
       }
+      drawDecay(ctx, Math.floor(seed * 271), sx, sy, rect.w, Math.min(rect.h, 170), game.reverse);
     } else if (variant === 3) {
       ctx.strokeStyle = mid;
       ctx.lineWidth = 5;
@@ -671,20 +908,10 @@ function drawDecor(
       ctx.lineWidth = 2;
       ctx.strokeRect(sx + 2, sy + 2, rect.w - 4, rect.h - 4);
     } else {
-      const cx = sx + rect.w / 2;
-      flatLine(ctx, cx, sy, cx, sy + 34, mid, 3);
-      ctx.fillStyle = game.reverse ? INK_SOFT : INK;
-      ctx.beginPath();
-      ctx.moveTo(cx - 20, sy + 52);
-      ctx.lineTo(cx - 8, sy + 34);
-      ctx.lineTo(cx + 8, sy + 34);
-      ctx.lineTo(cx + 20, sy + 52);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = AMBER_LIGHT;
-      ctx.beginPath();
-      ctx.arc(cx, sy + 56, 5, 0, TAU);
-      ctx.fill();
+      drawHangingCable(ctx, seed, sx + rect.w / 2, sy, game.reverse, frame);
+      if (seed > 0.4) {
+        drawFallenChair(ctx, sx + rect.w * 0.3, sy + rect.h - 4, game.reverse, seed > 0.7);
+      }
     }
     ctx.restore();
   }
@@ -2516,7 +2743,10 @@ export function drawGame(
 
   drawSky(ctx, game.reverse);
   drawParallaxLayer(ctx, game, camX, camY, "bg2");
+  drawFog(ctx, game.reverse, camX, frame, game.reverse ? 1 : 0.7);
   drawParallaxLayer(ctx, game, camX, camY, "bg1");
+  drawMidground(ctx, game, camX, camY);
+  drawFog(ctx, game.reverse, camX, frame + 40, game.reverse ? 0.8 : 0.5);
 
   drawDecor(ctx, game, camX, camY, false, frame);
   drawGoals(ctx, game, camX, camY, frame);
@@ -2535,6 +2765,17 @@ export function drawGame(
   const playerPos = interpPos(options.prev?.player, game.player, alpha);
   drawPlayer(ctx, game, playerPos, camX, camY, frame);
   drawDiscs(ctx, game, options.prev, alpha, camX, camY, frame);
+  // Low ground fog hugging the bottom edge only.
+  ctx.save();
+  ctx.globalAlpha = game.reverse ? 0.14 : 0.10;
+  ctx.fillStyle = game.reverse ? "#9aa3ad" : PAPER;
+  for (let i = 0; i < 4; i++) {
+    const drift = ((frame * (0.2 + i * 0.06) + i * 300 - camX * 0.85) % 1100) - 175;
+    ctx.beginPath();
+    ctx.ellipse(drift, VIEW_H + 6, 260, 34, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
   drawDecor(ctx, game, camX, camY, true, frame);
   options.particles.draw(ctx, camX, camY);
 
@@ -2596,6 +2837,7 @@ export function drawBackdrop(
       }
     }
   }
+  drawFog(ctx, reverse, 0, frame, reverse ? 0.9 : 0.6);
   ctx.fillStyle = reverse ? "#101214" : ENAMEL_DIM;
   ctx.fillRect(0, horizon, VIEW_W, VIEW_H - horizon);
   flatLine(ctx, 0, horizon, VIEW_W, horizon, reverse ? ENAMEL : INK, 3);
