@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.kamski/
+.kamski-cloudflare-stash/
+.env*
+!.env.example
+.dev.vars*
+.wrangler/
+.data/
+coverage/

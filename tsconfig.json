@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "exactOptionalPropertyTypes": true,
+    "incremental": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ESNext",
+    "tsBuildInfoFile": "./node_modules/.cache/kamski/tsconfig.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": [
+    "*.ts",
+    "*.tsx",
+    "routes/**/*",
+    "endpoints/**/*",
+    "islands/**/*",
+    "components/**/*",
+    "feeds/**/*",
+    "messages/**/*",
+    "server/**/*",
+    "lib/**/*",
+    "test/**/*",
+    "vitest.config.ts",
+    ".kamski/**/*"
+  ]
+}
