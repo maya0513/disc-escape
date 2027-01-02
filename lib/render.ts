@@ -734,24 +734,6 @@ const FONT_JP =
   '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
 const FONT_DISPLAY = `Archivo, ${FONT_JP}`;
 
-function roundRectPath(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
 /** A flat enamel plate: square corners, one fill, one ink edge. */
 function plate(
   ctx: CanvasRenderingContext2D,
@@ -1749,18 +1731,20 @@ interface Pose {
 }
 
 function pose(overrides: Partial<Pose>): Pose {
+  // Tall, slim proportions: long legs, a straight spine from pelvis to
+  // head, and the head small against the whole figure.
   return {
-    pelvis: [0, -38],
-    chest: [2, -58],
-    head: [4, -72],
-    elbowNear: [10, -44],
-    handNear: [14, -30],
-    elbowFar: [-8, -44],
-    handFar: [-12, -30],
-    kneeNear: [8, -20],
-    footNear: [10, -1],
-    kneeFar: [-7, -20],
-    footFar: [-10, -1],
+    pelvis: [0, -42],
+    chest: [1, -64],
+    head: [2, -78],
+    elbowNear: [8, -50],
+    handNear: [11, -36],
+    elbowFar: [-7, -50],
+    handFar: [-10, -36],
+    kneeNear: [5, -22],
+    footNear: [7, -1],
+    kneeFar: [-4, -22],
+    footFar: [-8, -1],
     discInHand: false,
     slash: null,
     alpha: 1,
@@ -1771,44 +1755,51 @@ function pose(overrides: Partial<Pose>): Pose {
 
 function playerPose(p: PlayerState, phase: number): Pose {
   const t = phase;
+  // Every pose is rebuilt around a straight, upright spine: pelvis, chest
+  // and head stay on one line (leaning as a whole when the action calls
+  // for it), the chin is up, and the limbs make long clean lines.
   switch (p.anim) {
     case "wait": {
-      const bob = Math.sin(t * 0.11) * 1.6;
-      const sway = Math.sin(t * 0.11) * 2.4;
+      // Standing tall with the weight on the front leg, breathing slowly.
+      const bob = Math.sin(t * 0.09) * 0.9;
+      const sway = Math.sin(t * 0.09) * 1.6;
       return pose({
-        pelvis: [0, -38 + bob],
-        chest: [2, -58 + bob],
-        head: [4, -72 + bob],
-        elbowNear: [11, -44 + bob],
-        handNear: [15 + sway, -29 + bob],
-        elbowFar: [-8, -44 + bob],
-        handFar: [-13 - sway, -29 + bob],
+        pelvis: [sway * 0.4, -42 + bob],
+        chest: [1 + sway * 0.3, -64 + bob],
+        head: [2 + sway * 0.3, -78 + bob],
+        elbowNear: [8, -50 + bob],
+        handNear: [12 + sway, -35 + bob],
+        elbowFar: [-7, -50 + bob],
+        handFar: [-11 - sway, -35 + bob],
+        kneeNear: [5, -22],
+        footNear: [8, -1],
+        kneeFar: [-5, -21],
+        footFar: [-11, -1],
       });
     }
     case "walk": {
+      // Upright sprint: the whole body leans from the ankles as one line,
+      // knees drive high, arms swing bent at the elbow like a runner's.
       const speed = Math.max(4, Math.abs(p.vx));
       const stride = t * (0.3 + speed * 0.016);
       const swing = Math.sin(stride);
       const swingFar = Math.sin(stride + Math.PI);
-      const bob = -Math.abs(Math.cos(stride)) * 3.2;
-      const lean = clamp(speed * 0.55, 2, 10);
-      const leg = (s: number): { knee: Point; foot: Point } => ({
-        foot: [s * 21, -1 - Math.max(0, -s) * 7],
-        knee: [s * 13 + 6, -20 - Math.max(0, Math.cos(stride)) * 0],
+      const bob = -Math.abs(Math.cos(stride)) * 2.6;
+      const lean = clamp(speed * 0.5, 3, 9);
+      const leg = (s: number, lift: number): { knee: Point; foot: Point } => ({
+        foot: [s * 26, -1 - lift * 11 - Math.max(0, -s - 0.55) * 7],
+        knee: [s * 15 + 8, -23 - lift * 12],
       });
-      const near = leg(swing);
-      const far = leg(swingFar);
-      // Lift the knee of the leg that is swinging forward.
-      near.knee = [swing * 13 + 7, -21 - Math.max(0, Math.cos(stride)) * 6];
-      far.knee = [swingFar * 13 + 7, -21 - Math.max(0, -Math.cos(stride)) * 6];
+      const near = leg(swing, Math.max(0, Math.cos(stride)));
+      const far = leg(swingFar, Math.max(0, -Math.cos(stride)));
       return pose({
-        pelvis: [lean * 0.4, -38 + bob],
-        chest: [2 + lean, -58 + bob],
-        head: [5 + lean, -72 + bob],
-        elbowNear: [8 + lean - swing * 9, -45 + bob],
-        handNear: [12 + lean - swing * 17, -31 + bob],
-        elbowFar: [-6 + lean - swingFar * 9, -45 + bob],
-        handFar: [-9 + lean - swingFar * 17, -31 + bob],
+        pelvis: [lean * 0.35, -42 + bob],
+        chest: [1 + lean, -64 + bob],
+        head: [3 + lean, -78 + bob],
+        elbowNear: [lean - swing * 11, -52 + bob],
+        handNear: [6 + lean - swing * 21, -43 + bob],
+        elbowFar: [lean - 2 - swingFar * 11, -52 + bob],
+        handFar: [4 + lean - swingFar * 21, -43 + bob],
         kneeNear: near.knee,
         footNear: near.foot,
         kneeFar: far.knee,
@@ -1816,203 +1807,237 @@ function playerPose(p: PlayerState, phase: number): Pose {
       });
     }
     case "jump": {
+      // Full extension: one arm reaches up, legs scissor in long lines.
       const rise = clamp(-p.vy / 25, 0, 1);
       return pose({
-        pelvis: [1, -40],
-        chest: [5, -60],
-        head: [8, -74],
-        elbowNear: [16, -58 - rise * 8],
-        handNear: [24, -72 - rise * 10],
-        elbowFar: [-12, -52],
-        handFar: [-20, -62],
-        kneeNear: [16, -28],
-        footNear: [8, -12],
-        kneeFar: [-4, -24],
-        footFar: [-16, -8],
+        pelvis: [0, -44],
+        chest: [3, -66],
+        head: [5, -80],
+        elbowNear: [12, -72 - rise * 4],
+        handNear: [17, -89 - rise * 4],
+        elbowFar: [-11, -57],
+        handFar: [-20, -45],
+        kneeNear: [14, -30],
+        footNear: [7, -13],
+        kneeFar: [-8, -28],
+        footFar: [-21, -15],
       });
     }
     case "doubleJump":
     case "flip": {
+      // A layout flip: back arched, arms wide, legs split, still one line.
       const progress = clamp(t / 15, 0, 1);
       return pose({
-        pelvis: [0, -42],
-        chest: [4, -60],
-        head: [7, -73],
-        elbowNear: [15, -50],
-        handNear: [10, -34],
-        elbowFar: [-10, -52],
-        handFar: [-16, -38],
-        kneeNear: [15, -30],
-        footNear: [4, -16],
-        kneeFar: [-2, -27],
-        footFar: [-13, -14],
+        pelvis: [0, -44],
+        chest: [2, -65],
+        head: [4, -78],
+        elbowNear: [16, -62],
+        handNear: [28, -71],
+        elbowFar: [-14, -62],
+        handFar: [-26, -53],
+        kneeNear: [13, -28],
+        footNear: [23, -13],
+        kneeFar: [-10, -30],
+        footFar: [-21, -17],
         rotation: -progress * TAU,
       });
     }
     case "fall": {
-      const windmill = Math.sin(t * 0.55);
-      const windmillFar = Math.sin(t * 0.55 + Math.PI);
+      // Controlled descent, upright, arms out for balance, legs scissored
+      // ready to land — no windmilling.
+      const sway = Math.sin(t * 0.3);
       return pose({
-        pelvis: [-1, -39],
-        chest: [1, -59],
-        head: [4, -73],
-        elbowNear: [15, -62 + windmill * 9],
-        handNear: [25, -76 + windmill * 13],
-        elbowFar: [-14, -62 + windmillFar * 9],
-        handFar: [-24, -76 + windmillFar * 13],
-        kneeNear: [10, -23],
-        footNear: [16, -6],
-        kneeFar: [-8, -25],
-        footFar: [-15, -10],
+        pelvis: [-1, -43],
+        chest: [0, -65],
+        head: [2, -79],
+        elbowNear: [15, -60 + sway * 3],
+        handNear: [27, -65 + sway * 5],
+        elbowFar: [-14, -60 - sway * 3],
+        handFar: [-26, -65 - sway * 5],
+        kneeNear: [9, -25],
+        footNear: [16, -8],
+        kneeFar: [-7, -26],
+        footFar: [-15, -12],
       });
     }
     case "duck": {
-      const bob = Math.sin(t * 0.13) * 1.2;
+      // Athletic crouch: hips back, spine one straight diagonal, chest
+      // open and head up, arms counterbalancing forward.
+      const bob = Math.sin(t * 0.11) * 1;
       return pose({
-        pelvis: [-4, -23 + bob],
-        chest: [6, -40 + bob],
-        head: [12, -52 + bob],
-        elbowNear: [16, -30 + bob],
-        handNear: [22, -16 + bob],
-        elbowFar: [-8, -30 + bob],
-        handFar: [-14, -15 + bob],
-        kneeNear: [16, -14],
-        footNear: [14, -1],
-        kneeFar: [-13, -13],
-        footFar: [-15, -1],
+        pelvis: [-9, -26 + bob],
+        chest: [3, -47 + bob],
+        head: [9, -60 + bob],
+        elbowNear: [14, -40 + bob],
+        handNear: [25, -31 + bob],
+        elbowFar: [-12, -36 + bob],
+        handFar: [-21, -25 + bob],
+        kneeNear: [15, -15],
+        footNear: [16, -1],
+        kneeFar: [-12, -14],
+        footFar: [-16, -1],
       });
     }
     case "aim": {
+      // Archer's stance: tall, near arm extended toward the target, far
+      // arm drawn back, legs in a wide stable base.
       const crouching = p.mode === "duck";
-      const base = crouching ? 15 : 0;
-      const track = Math.sin(t * 0.16) * 2;
+      const track = Math.sin(t * 0.16) * 1.6;
+      if (crouching) {
+        return pose({
+          pelvis: [-8, -27],
+          chest: [3, -48],
+          head: [9, -61],
+          elbowNear: [17, -47 + track],
+          handNear: [33, -46 + track],
+          elbowFar: [-11, -42],
+          handFar: [-5, -34],
+          kneeNear: [15, -15],
+          footNear: [16, -1],
+          kneeFar: [-12, -14],
+          footFar: [-16, -1],
+          discInHand: true,
+        });
+      }
       return pose({
-        pelvis: [crouching ? -4 : 0, -38 + base],
-        chest: [crouching ? 6 : 3, -58 + base],
-        head: [crouching ? 12 : 6, -72 + base],
-        elbowNear: [20, -56 + base + track],
-        handNear: [36, -55 + base + track],
-        elbowFar: [-10, -46 + base],
-        handFar: [-4, -34 + base],
-        kneeNear: crouching ? [16, -14] : [9, -20],
-        footNear: crouching ? [14, -1] : [12, -1],
-        kneeFar: crouching ? [-13, -13] : [-8, -20],
-        footFar: crouching ? [-15, -1] : [-12, -1],
+        pelvis: [0, -42],
+        chest: [2, -64],
+        head: [4, -78],
+        elbowNear: [18, -63 + track],
+        handNear: [35, -62 + track],
+        elbowFar: [-13, -58],
+        handFar: [-6, -50],
+        kneeNear: [8, -22],
+        footNear: [13, -1],
+        kneeFar: [-7, -22],
+        footFar: [-13, -1],
         discInHand: true,
       });
     }
     case "slide": {
+      // Low lunge slide: torso leaned back as one straight line, front
+      // leg extended, trailing hand skimming behind.
       return pose({
-        pelvis: [-8, -15],
-        chest: [2, -27],
-        head: [12, -35],
-        elbowNear: [8, -14],
-        handNear: [20, -5],
-        elbowFar: [-16, -22],
-        handFar: [-26, -8],
-        kneeNear: [20, -10],
-        footNear: [38, -3],
-        kneeFar: [-2, -8],
-        footFar: [-18, -2],
+        pelvis: [-10, -17],
+        chest: [-2, -36],
+        head: [4, -50],
+        elbowNear: [-14, -26],
+        handNear: [-27, -12],
+        elbowFar: [8, -30],
+        handFar: [21, -22],
+        kneeNear: [16, -11],
+        footNear: [39, -4],
+        kneeFar: [-4, -8],
+        footFar: [-20, -3],
       });
     }
     case "recept": {
-      const squash = Math.sin(clamp(t / 5, 0, 1) * Math.PI) * 7;
+      // Landing absorbed through bent knees, spine straight, arms out,
+      // already rising back to full height.
+      const squash = Math.sin(clamp(t / 5, 0, 1) * Math.PI) * 6;
       return pose({
-        pelvis: [0, -34 + squash],
-        chest: [5, -53 + squash],
-        head: [8, -67 + squash],
-        elbowNear: [15, -38 + squash],
-        handNear: [21, -24 + squash],
-        elbowFar: [-10, -38 + squash],
-        handFar: [-17, -25 + squash],
-        kneeNear: [14, -17],
-        footNear: [13, -1],
-        kneeFar: [-11, -17],
-        footFar: [-13, -1],
-      });
-    }
-    case "shoot": {
-      const recoil = Math.max(0, 5 - t) * 1.4;
-      return pose({
-        pelvis: [-2, -38],
-        chest: [1 - recoil, -58],
-        head: [5 - recoil, -72],
-        elbowNear: [20, -57],
-        handNear: [37, -56],
-        elbowFar: [-12, -48],
-        handFar: [-21, -38],
-        kneeNear: [9, -20],
-        footNear: [13, -1],
-        kneeFar: [-9, -20],
+        pelvis: [0, -37 + squash],
+        chest: [3, -58 + squash],
+        head: [5, -72 + squash],
+        elbowNear: [14, -48 + squash],
+        handNear: [24, -38 + squash],
+        elbowFar: [-12, -48 + squash],
+        handFar: [-22, -38 + squash],
+        kneeNear: [13, -18],
+        footNear: [14, -1],
+        kneeFar: [-11, -18],
         footFar: [-14, -1],
       });
     }
-    case "shootJump": {
+    case "shoot": {
+      // Discus follow-through: chest open, throwing arm long in front,
+      // back leg trailing on the toe, head up watching the flight.
+      const recoil = Math.max(0, 5 - t) * 1.1;
       return pose({
-        pelvis: [0, -40],
-        chest: [5, -60],
-        head: [8, -74],
-        elbowNear: [20, -54],
-        handNear: [36, -48],
-        elbowFar: [-13, -54],
-        handFar: [-22, -66],
-        kneeNear: [15, -28],
-        footNear: [7, -12],
-        kneeFar: [-5, -24],
-        footFar: [-17, -9],
+        pelvis: [2, -42],
+        chest: [6 - recoil, -64],
+        head: [8 - recoil, -78],
+        elbowNear: [20, -62],
+        handNear: [39, -58],
+        elbowFar: [-13, -56],
+        handFar: [-25, -46],
+        kneeNear: [9, -22],
+        footNear: [15, -1],
+        kneeFar: [-8, -23],
+        footFar: [-18, -3],
+      });
+    }
+    case "shootJump": {
+      // Airborne throw: body extended, arm driving down-forward, legs
+      // split in a long scissor.
+      return pose({
+        pelvis: [0, -44],
+        chest: [4, -66],
+        head: [6, -80],
+        elbowNear: [19, -60],
+        handNear: [37, -52],
+        elbowFar: [-12, -68],
+        handFar: [-21, -81],
+        kneeNear: [14, -29],
+        footNear: [8, -13],
+        kneeFar: [-9, -27],
+        footFar: [-22, -15],
       });
     }
     case "duckShoot": {
+      // Upward throw out of the crouch: spine extended on its diagonal,
+      // arm reaching high, legs still coiled wide.
       return pose({
-        pelvis: [-4, -23],
-        chest: [6, -40],
-        head: [12, -52],
-        elbowNear: [18, -50],
-        handNear: [30, -66],
-        elbowFar: [-8, -30],
-        handFar: [-15, -16],
-        kneeNear: [16, -14],
-        footNear: [14, -1],
-        kneeFar: [-13, -13],
-        footFar: [-15, -1],
+        pelvis: [-8, -27],
+        chest: [2, -48],
+        head: [8, -61],
+        elbowNear: [15, -58],
+        handNear: [28, -75],
+        elbowFar: [-13, -38],
+        handFar: [-22, -27],
+        kneeNear: [15, -15],
+        footNear: [16, -1],
+        kneeFar: [-12, -14],
+        footFar: [-16, -1],
       });
     }
     case "slideShoot": {
       return pose({
-        pelvis: [-8, -15],
-        chest: [2, -27],
-        head: [12, -35],
-        elbowNear: [16, -38],
-        handNear: [30, -54],
-        elbowFar: [-16, -20],
-        handFar: [-27, -7],
-        kneeNear: [20, -10],
-        footNear: [38, -3],
-        kneeFar: [-2, -8],
-        footFar: [-18, -2],
+        pelvis: [-10, -17],
+        chest: [-2, -36],
+        head: [4, -50],
+        elbowNear: [10, -48],
+        handNear: [23, -65],
+        elbowFar: [-15, -25],
+        handFar: [-28, -11],
+        kneeNear: [16, -11],
+        footNear: [39, -4],
+        kneeFar: [-4, -8],
+        footFar: [-20, -3],
       });
     }
     case "slash": {
+      // Fencing lunge: front knee bent, back leg one straight line to
+      // the toe, far arm swept back for balance.
       const progress = clamp(p.modeFrame / 12, 0, 1);
       const angle = -2.2 + progress * 3.1;
-      const shoulder: Point = [3, -57];
+      const shoulder: Point = [10, -61];
       const hand: Point = [
-        shoulder[0] + Math.cos(angle) * 36,
-        shoulder[1] + Math.sin(angle) * 36,
+        shoulder[0] + Math.cos(angle) * 38,
+        shoulder[1] + Math.sin(angle) * 38,
       ];
       return pose({
-        pelvis: [2, -37],
-        chest: [7, -57],
-        head: [11, -71],
-        elbowNear: [(shoulder[0] + hand[0]) / 2 + 4, (shoulder[1] + hand[1]) / 2 - 3],
+        pelvis: [4, -38],
+        chest: [9, -60],
+        head: [12, -74],
+        elbowNear: [(shoulder[0] + hand[0]) / 2 + 3, (shoulder[1] + hand[1]) / 2 - 3],
         handNear: hand,
-        elbowFar: [-12, -47],
-        handFar: [-22, -36],
-        kneeNear: [12, -19],
-        footNear: [16, -1],
-        kneeFar: [-10, -20],
-        footFar: [-15, -1],
+        elbowFar: [-8, -54],
+        handFar: [-21, -47],
+        kneeNear: [17, -20],
+        footNear: [22, -1],
+        kneeFar: [-9, -22],
+        footFar: [-21, -1],
         discInHand: true,
         slash: progress,
       });
@@ -2036,33 +2061,34 @@ function playerPose(p: PlayerState, phase: number): Pose {
       }
       const flinch = Math.sin(clamp(t / 10, 0, 1) * Math.PI);
       return pose({
-        pelvis: [-5 * flinch, -36],
-        chest: [-6 * flinch, -56],
-        head: [-7 * flinch, -70],
-        elbowNear: [8, -62],
-        handNear: [18, -76],
-        elbowFar: [-16, -60],
-        handFar: [-27, -72],
-        kneeNear: [10, -19],
+        pelvis: [-3 * flinch, -41],
+        chest: [-1 - 3 * flinch, -63],
+        head: [1 - 3 * flinch, -77],
+        elbowNear: [11, -56],
+        handNear: [19, -68],
+        elbowFar: [-12, -55],
+        handFar: [-21, -65],
+        kneeNear: [9, -21],
         footNear: [14, -1],
-        kneeFar: [-10, -20],
-        footFar: [-15, -1],
+        kneeFar: [-8, -21],
+        footFar: [-14, -1],
       });
     }
     case "win": {
+      // Tall hop, arms in a high V, legs straight and pointed.
       const hop = Math.abs(Math.sin(t * 0.24)) * 9;
       return pose({
-        pelvis: [0, -39 - hop],
-        chest: [2, -59 - hop],
-        head: [4, -74 - hop],
-        elbowNear: [14, -72 - hop],
-        handNear: [22, -90 - hop],
-        elbowFar: [-12, -72 - hop],
-        handFar: [-21, -90 - hop],
-        kneeNear: [7, -21 - hop * 0.5],
-        footNear: [9, -1 - hop],
-        kneeFar: [-6, -21 - hop * 0.5],
-        footFar: [-9, -1 - hop],
+        pelvis: [0, -43 - hop],
+        chest: [1, -65 - hop],
+        head: [2, -79 - hop],
+        elbowNear: [13, -74 - hop],
+        handNear: [20, -92 - hop],
+        elbowFar: [-11, -74 - hop],
+        handFar: [-18, -92 - hop],
+        kneeNear: [6, -23 - hop * 0.5],
+        footNear: [8, -1 - hop],
+        kneeFar: [-5, -23 - hop * 0.5],
+        footFar: [-8, -1 - hop],
       });
     }
     default:
@@ -2072,21 +2098,25 @@ function playerPose(p: PlayerState, phase: number): Pose {
 
 function enemyPose(e: EnemyState, phase: number): Pose {
   const t = phase;
+  // Enemies share the slim build and upright spine, kept broader and
+  // more angular than the hero so the two never read as the same figure.
   switch (e.mode) {
     case "beginShoot": {
+      // Tall wind-up: arm drawn back overhead, chest open, weight coiled
+      // on the back leg.
       const wind = clamp(e.modeFrame / 17, 0, 1);
-      const shake = Math.sin(t * 1.4) * wind * 1.6;
+      const shake = Math.sin(t * 1.4) * wind * 1.4;
       return pose({
-        pelvis: [-2, -36],
-        chest: [0, -57],
-        head: [4, -72],
-        elbowNear: [-14 - wind * 6, -62 + shake],
-        handNear: [-26 - wind * 8, -76 + shake],
-        elbowFar: [13, -46],
-        handFar: [20, -33],
-        kneeNear: [10, -19],
+        pelvis: [-2, -41],
+        chest: [0, -63],
+        head: [3, -77],
+        elbowNear: [-13 - wind * 5, -68 + shake],
+        handNear: [-25 - wind * 7, -84 + shake],
+        elbowFar: [12, -52],
+        handFar: [20, -40],
+        kneeNear: [9, -21],
         footNear: [14, -1],
-        kneeFar: [-10, -20],
+        kneeFar: [-8, -21],
         footFar: [-15, -1],
         discInHand: true,
       });
@@ -2094,33 +2124,34 @@ function enemyPose(e: EnemyState, phase: number): Pose {
     case "shoot": {
       const fired = e.shootFired;
       return pose({
-        pelvis: [1, -38],
-        chest: [5, -58],
-        head: [8, -72],
-        elbowNear: [20, -58],
-        handNear: [37, -57],
-        elbowFar: [-12, -48],
-        handFar: [-21, -37],
-        kneeNear: [10, -20],
-        footNear: [14, -1],
-        kneeFar: [-9, -20],
-        footFar: [-14, -1],
+        pelvis: [2, -42],
+        chest: [6, -64],
+        head: [8, -78],
+        elbowNear: [20, -62],
+        handNear: [39, -59],
+        elbowFar: [-13, -56],
+        handFar: [-25, -46],
+        kneeNear: [9, -22],
+        footNear: [15, -1],
+        kneeFar: [-8, -22],
+        footFar: [-16, -1],
         discInHand: !fired,
       });
     }
     case "beginSlash": {
+      // Coiled low with a straight diagonal spine, arm wound back.
       const wind = clamp(e.modeFrame / 10, 0, 1);
       return pose({
-        pelvis: [-5, -30],
-        chest: [2, -48],
-        head: [9, -61],
-        elbowNear: [-12 - wind * 8, -56],
-        handNear: [-27 - wind * 8, -68],
-        elbowFar: [12, -38],
-        handFar: [19, -25],
-        kneeNear: [15, -15],
+        pelvis: [-8, -29],
+        chest: [2, -50],
+        head: [8, -63],
+        elbowNear: [-12 - wind * 7, -60],
+        handNear: [-26 - wind * 7, -74],
+        elbowFar: [12, -43],
+        handFar: [21, -33],
+        kneeNear: [14, -16],
         footNear: [15, -1],
-        kneeFar: [-13, -15],
+        kneeFar: [-12, -15],
         footFar: [-16, -1],
         discInHand: true,
       });
@@ -2128,57 +2159,57 @@ function enemyPose(e: EnemyState, phase: number): Pose {
     case "slash": {
       const progress = clamp(e.modeFrame / 11, 0, 1);
       const angle = -2.1 + progress * 3;
-      const shoulder: Point = [5, -56];
+      const shoulder: Point = [9, -61];
       const hand: Point = [
-        shoulder[0] + Math.cos(angle) * 37,
-        shoulder[1] + Math.sin(angle) * 37,
+        shoulder[0] + Math.cos(angle) * 39,
+        shoulder[1] + Math.sin(angle) * 39,
       ];
       return pose({
-        pelvis: [2, -36],
-        chest: [8, -56],
-        head: [12, -70],
-        elbowNear: [(shoulder[0] + hand[0]) / 2 + 4, (shoulder[1] + hand[1]) / 2 - 3],
+        pelvis: [4, -38],
+        chest: [9, -60],
+        head: [12, -74],
+        elbowNear: [(shoulder[0] + hand[0]) / 2 + 3, (shoulder[1] + hand[1]) / 2 - 3],
         handNear: hand,
-        elbowFar: [-12, -46],
-        handFar: [-22, -35],
-        kneeNear: [12, -19],
-        footNear: [16, -1],
-        kneeFar: [-10, -20],
-        footFar: [-15, -1],
+        elbowFar: [-8, -54],
+        handFar: [-21, -47],
+        kneeNear: [17, -20],
+        footNear: [22, -1],
+        kneeFar: [-9, -22],
+        footFar: [-21, -1],
         discInHand: true,
         slash: progress,
       });
     }
     case "fall": {
-      const flail = Math.sin(t * 0.6);
+      const sway = Math.sin(t * 0.35);
       return pose({
-        pelvis: [0, -39],
-        chest: [2, -59],
-        head: [5, -73],
-        elbowNear: [15, -64 + flail * 8],
-        handNear: [24, -79 + flail * 11],
-        elbowFar: [-14, -64 - flail * 8],
-        handFar: [-23, -79 - flail * 11],
-        kneeNear: [10, -23],
-        footNear: [17, -7],
-        kneeFar: [-8, -25],
-        footFar: [-16, -11],
+        pelvis: [0, -43],
+        chest: [1, -65],
+        head: [3, -79],
+        elbowNear: [15, -61 + sway * 4],
+        handNear: [27, -67 + sway * 6],
+        elbowFar: [-14, -61 - sway * 4],
+        handFar: [-26, -67 - sway * 6],
+        kneeNear: [9, -25],
+        footNear: [16, -8],
+        kneeFar: [-7, -26],
+        footFar: [-15, -12],
       });
     }
     case "recept": {
       const squash = Math.sin(clamp(e.modeFrame / 5, 0, 1) * Math.PI) * 6;
       return pose({
-        pelvis: [0, -33 + squash],
-        chest: [5, -52 + squash],
-        head: [8, -66 + squash],
-        elbowNear: [15, -38 + squash],
-        handNear: [21, -24 + squash],
-        elbowFar: [-10, -38 + squash],
-        handFar: [-17, -25 + squash],
-        kneeNear: [14, -16],
-        footNear: [13, -1],
-        kneeFar: [-11, -16],
-        footFar: [-13, -1],
+        pelvis: [0, -37 + squash],
+        chest: [3, -58 + squash],
+        head: [5, -72 + squash],
+        elbowNear: [14, -48 + squash],
+        handNear: [24, -38 + squash],
+        elbowFar: [-12, -48 + squash],
+        handFar: [-22, -38 + squash],
+        kneeNear: [13, -18],
+        footNear: [14, -1],
+        kneeFar: [-11, -18],
+        footFar: [-14, -1],
       });
     }
     case "explode": {
@@ -2186,34 +2217,39 @@ function enemyPose(e: EnemyState, phase: number): Pose {
     }
     default: {
       if (e.anim === "walk" && Math.abs(e.vx) > 0.1) {
+        // Upright patrol stride, knees lifted, arms swinging bent.
         const stride = t * 0.34;
         const swing = Math.sin(stride);
         const swingFar = Math.sin(stride + Math.PI);
-        const bob = -Math.abs(Math.cos(stride)) * 2.4;
+        const bob = -Math.abs(Math.cos(stride)) * 2.2;
         return pose({
-          pelvis: [1, -38 + bob],
-          chest: [4, -58 + bob],
-          head: [7, -72 + bob],
-          elbowNear: [9 - swing * 7, -45 + bob],
-          handNear: [13 - swing * 14, -31 + bob],
-          elbowFar: [-5 - swingFar * 7, -45 + bob],
-          handFar: [-8 - swingFar * 14, -31 + bob],
-          kneeNear: [swing * 11 + 6, -20 - Math.max(0, Math.cos(stride)) * 5],
-          footNear: [swing * 18, -1 - Math.max(0, -swing) * 6],
-          kneeFar: [swingFar * 11 + 6, -20 - Math.max(0, -Math.cos(stride)) * 5],
-          footFar: [swingFar * 18, -1 - Math.max(0, -swingFar) * 6],
+          pelvis: [1, -42 + bob],
+          chest: [3, -64 + bob],
+          head: [5, -78 + bob],
+          elbowNear: [4 - swing * 9, -52 + bob],
+          handNear: [9 - swing * 17, -43 + bob],
+          elbowFar: [2 - swingFar * 9, -52 + bob],
+          handFar: [7 - swingFar * 17, -43 + bob],
+          kneeNear: [swing * 13 + 7, -23 - Math.max(0, Math.cos(stride)) * 9],
+          footNear: [swing * 22, -1 - Math.max(0, Math.cos(stride)) * 8],
+          kneeFar: [swingFar * 13 + 7, -23 - Math.max(0, -Math.cos(stride)) * 9],
+          footFar: [swingFar * 22, -1 - Math.max(0, -Math.cos(stride)) * 8],
         });
       }
-      // Waiting at a ledge: weight shifts, head turns, disc ready.
-      const bob = Math.sin(t * 0.1) * 1.4;
+      // Waiting at a ledge: standing tall, disc ready at the side.
+      const bob = Math.sin(t * 0.1) * 1.1;
       return pose({
-        pelvis: [0, -38 + bob],
-        chest: [2, -58 + bob],
-        head: [4 + Math.sin(t * 0.07) * 3, -72 + bob],
-        elbowNear: [11, -45 + bob],
-        handNear: [16, -32 + bob],
-        elbowFar: [-8, -45 + bob],
-        handFar: [-13, -32 + bob],
+        pelvis: [0, -42 + bob],
+        chest: [1, -64 + bob],
+        head: [3 + Math.sin(t * 0.07) * 2.4, -78 + bob],
+        elbowNear: [9, -51 + bob],
+        handNear: [14, -37 + bob],
+        elbowFar: [-7, -51 + bob],
+        handFar: [-11, -37 + bob],
+        kneeNear: [5, -22],
+        footNear: [8, -1],
+        kneeFar: [-5, -21],
+        footFar: [-11, -1],
       });
     }
   }
@@ -2230,6 +2266,10 @@ interface FigureStyle {
   outline: string;
   trim: string;
   visor: string;
+  /** White industrial casing panel (chest, joint shells). */
+  panel: string;
+  /** Temple LED ring colour: a quiet state indicator, never an alarm. */
+  led: string;
   bulk: number;
   enemy: boolean;
 }
@@ -2266,10 +2306,10 @@ function limb(
   light: string,
   outline: string,
 ): void {
-  segment(ctx, from, joint, width + 4.5, outline);
-  segment(ctx, joint, to, width * 0.8 + 4.5, outline);
+  segment(ctx, from, joint, width + 3.4, outline);
+  segment(ctx, joint, to, width * 0.78 + 3.4, outline);
   segment(ctx, from, joint, width, color);
-  segment(ctx, joint, to, width * 0.8, color);
+  segment(ctx, joint, to, width * 0.78, color);
   const lit = (a: Point, b: Point, w: number) => {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
@@ -2284,22 +2324,24 @@ function limb(
     segment(ctx, [a[0] + nx * off, a[1] + ny * off], [b[0] + nx * off, b[1] + ny * off], w * 0.34, light);
   };
   lit(from, joint, width);
-  lit(joint, to, width * 0.8);
+  lit(joint, to, width * 0.78);
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(joint[0], joint[1], width * 0.44, 0, TAU);
   ctx.fill();
+  // Thin joint line, like a seam between smooth shells.
   ctx.strokeStyle = outline;
   ctx.lineWidth = 1.1;
-  ctx.globalAlpha *= 0.35;
+  ctx.globalAlpha *= 0.5;
+  ctx.beginPath();
+  ctx.arc(joint[0], joint[1], width * 0.3, 0, TAU);
   ctx.stroke();
-  ctx.globalAlpha /= 0.35;
+  ctx.globalAlpha /= 0.5;
 }
 
 /**
- * The disc itself: a thick flat ring, an inner ring, three spokes and a
- * centre dot. `detail` is the inner ring and dot colour, chosen so the
- * disc reads on both the enamel and the ink ground.
+ * The disc itself. `detail` is the edge, inner ring and hub colour,
+ * chosen so the disc reads on both the enamel and the ink ground.
  */
 function drawDiscRing(
   ctx: CanvasRenderingContext2D,
@@ -2311,30 +2353,71 @@ function drawDiscRing(
   alpha = 1,
   detail: string = INK,
 ): void {
+  // A near-future disc drawn flat, without glow: the outer ring is four
+  // separate arc segments with gaps between them, an inner detail ring
+  // counter-rotates, three tapered fins join ring to hub, and the hub is
+  // a small diamond. Segment gaps and fins make the spin readable.
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(3, r * 0.34);
+  ctx.translate(cx, cy);
+  // Outer segmented ring, with a thin ink edge under each segment.
+  for (const [width, stroke] of [
+    [r * 0.4, detail],
+    [r * 0.3, color],
+  ] as const) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = Math.max(2.6, width);
+    ctx.lineCap = "butt";
+    for (let i = 0; i < 4; i++) {
+      const start = spin + (i * TAU) / 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, start, start + TAU / 4 - 0.34);
+      ctx.stroke();
+    }
+  }
+  // Thin white casing line just inside the segments, like the seam of
+  // a manufactured shell. On the white reverse disc it flips to ink.
+  ctx.strokeStyle = color === PAPER ? INK : PAPER;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, TAU);
+  ctx.arc(0, 0, r * 0.8, 0, TAU);
   ctx.stroke();
+  // Inner detail ring, turning against the outer one.
   ctx.strokeStyle = detail;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.7;
+  ctx.setLineDash([r * 0.5, r * 0.34]);
+  ctx.lineDashOffset = spin * r * 1.6;
   ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.56, 0, TAU);
+  ctx.arc(0, 0, r * 0.58, 0, TAU);
   ctx.stroke();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.4;
+  ctx.setLineDash([]);
+  // Three tapered fins from hub to ring, white casing edged in colour.
+  ctx.fillStyle = color === PAPER ? PAPER : "#f4f5ee";
+  ctx.strokeStyle = color === PAPER ? detail : color;
+  ctx.lineWidth = 1.2;
   for (let i = 0; i < 3; i++) {
-    const angle = spin + (i * TAU) / 3;
+    const angle = spin * 1.35 + (i * TAU) / 3;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const px = -sin;
+    const py = cos;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(angle) * r * 0.56, cy + Math.sin(angle) * r * 0.56);
-    ctx.lineTo(cx + Math.cos(angle) * r * 1.1, cy + Math.sin(angle) * r * 1.1);
+    ctx.moveTo(cos * r * 0.18 + px * r * 0.13, sin * r * 0.18 + py * r * 0.13);
+    ctx.lineTo(cos * r * 0.92, sin * r * 0.92);
+    ctx.lineTo(cos * r * 0.18 - px * r * 0.13, sin * r * 0.18 - py * r * 0.13);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
   }
-  ctx.fillStyle = detail;
+  // Diamond hub.
+  const hub = Math.max(2.4, r * 0.24);
   ctx.beginPath();
-  ctx.arc(cx, cy, Math.max(2, r * 0.2), 0, TAU);
+  ctx.moveTo(0, -hub);
+  ctx.lineTo(hub * 0.72, 0);
+  ctx.lineTo(0, hub);
+  ctx.lineTo(-hub * 0.72, 0);
+  ctx.closePath();
+  ctx.fillStyle = detail;
   ctx.fill();
   ctx.restore();
 }
@@ -2349,6 +2432,8 @@ function drawFigure(
     discDetail: string;
     frame: number;
     hurtFlash: boolean;
+    /** Temple LED colour for the current quiet state. */
+    ledColor: string;
   },
 ): void {
   const p = poseData;
@@ -2360,100 +2445,111 @@ function drawFigure(
     ctx.translate(0, 40);
   }
   const bulk = style.bulk;
-  const shoulderNear: Point = [p.chest[0] + 3, p.chest[1] + 2];
-  const shoulderFar: Point = [p.chest[0] - 4, p.chest[1] + 3];
-  const hipNear: Point = [p.pelvis[0] + 3, p.pelvis[1] + 1];
-  const hipFar: Point = [p.pelvis[0] - 4, p.pelvis[1] + 1];
+  const shoulderNear: Point = [p.chest[0] + 2, p.chest[1] + 2];
+  const shoulderFar: Point = [p.chest[0] - 3, p.chest[1] + 3];
+  const hipNear: Point = [p.pelvis[0] + 2, p.pelvis[1] + 1];
+  const hipFar: Point = [p.pelvis[0] - 3, p.pelvis[1] + 1];
 
   if (options.discOnBack && !p.discInHand) {
     drawDiscRing(
-      ctx, p.chest[0] - 11, p.chest[1] + 4, 13,
+      ctx, p.chest[0] - 9, p.chest[1] + 5, 12,
       options.discColor, options.frame * 0.08, 0.95, options.discDetail,
     );
   }
-  limb(ctx, hipFar, p.kneeFar, p.footFar, 13.5 * bulk, style.suitFar, style.suit, style.outline);
-  limb(ctx, shoulderFar, p.elbowFar, p.handFar, 11 * bulk, style.suitFar, style.suit, style.outline);
+  limb(ctx, hipFar, p.kneeFar, p.footFar, 8.8 * bulk, style.suitFar, style.suit, style.outline);
+  limb(ctx, shoulderFar, p.elbowFar, p.handFar, 6.8 * bulk, style.suitFar, style.suit, style.outline);
 
-  // Torso: a broad tapered shell with a flat fill and an ink outline.
-  const torsoTop = p.chest[1] - 7;
+  // Torso: a slim tapered shell — narrow shoulders, a pinched waist —
+  // with a flat fill and an ink outline.
+  const torsoTop = p.chest[1] - 6;
   const torsoPath = () => {
     ctx.beginPath();
-    ctx.moveTo(p.chest[0] - 15 * bulk, torsoTop);
-    ctx.quadraticCurveTo(p.chest[0] + 2, torsoTop - 5, p.chest[0] + 15 * bulk, torsoTop + 2);
-    ctx.quadraticCurveTo(p.chest[0] + 16 * bulk, p.chest[1] + 6, p.pelvis[0] + 11 * bulk, p.pelvis[1] + 5);
-    ctx.lineTo(p.pelvis[0] - 11 * bulk, p.pelvis[1] + 5);
-    ctx.quadraticCurveTo(p.chest[0] - 15 * bulk, p.chest[1] + 4, p.chest[0] - 15 * bulk, torsoTop);
+    ctx.moveTo(p.chest[0] - 9.5 * bulk, torsoTop);
+    ctx.quadraticCurveTo(p.chest[0] + 1, torsoTop - 4, p.chest[0] + 9.5 * bulk, torsoTop + 2);
+    ctx.quadraticCurveTo(p.chest[0] + 8 * bulk, p.chest[1] + 8, p.pelvis[0] + 6.8 * bulk, p.pelvis[1] + 5);
+    ctx.lineTo(p.pelvis[0] - 6.8 * bulk, p.pelvis[1] + 5);
+    ctx.quadraticCurveTo(p.chest[0] - 8 * bulk, p.chest[1] + 6, p.chest[0] - 9.5 * bulk, torsoTop);
     ctx.closePath();
   };
   torsoPath();
   ctx.fillStyle = style.suit;
   ctx.fill();
   ctx.strokeStyle = style.outline;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.6;
   ctx.stroke();
   // Chest plate: a lighter angular panel across the front.
   ctx.beginPath();
-  ctx.moveTo(p.chest[0] - 10 * bulk, torsoTop + 3);
-  ctx.lineTo(p.chest[0] + 13 * bulk, torsoTop + 5);
-  ctx.lineTo(p.chest[0] + 10 * bulk, p.chest[1] + 9);
-  ctx.lineTo(p.chest[0] - 7 * bulk, p.chest[1] + 9);
+  ctx.moveTo(p.chest[0] - 8 * bulk, torsoTop + 3);
+  ctx.lineTo(p.chest[0] + 9.5 * bulk, torsoTop + 5);
+  ctx.lineTo(p.chest[0] + 7 * bulk, p.chest[1] + 11);
+  ctx.lineTo(p.chest[0] - 5.5 * bulk, p.chest[1] + 11);
   ctx.closePath();
-  ctx.fillStyle = style.suitLight;
-  ctx.globalAlpha *= 0.8;
+  ctx.fillStyle = style.panel;
+  ctx.globalAlpha *= 0.94;
   ctx.fill();
-  ctx.globalAlpha /= 0.8;
+  ctx.globalAlpha /= 0.94;
   ctx.strokeStyle = style.outline;
   ctx.lineWidth = 1.4;
   ctx.stroke();
+  // Geometric cut line across the casing, and a thin collar seam.
+  flatLine(ctx, p.chest[0] - 6 * bulk, p.chest[1] + 6, p.chest[0] + 8 * bulk, p.chest[1] - 1, style.outline, 1.1);
+  flatLine(ctx, p.chest[0] - 7 * bulk, torsoTop + 1, p.chest[0] + 8 * bulk, torsoTop + 3, style.trim, 1.6);
   // Chest emblem: a small ring, echoing the disc.
   ctx.strokeStyle = style.trim;
   ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.arc(p.chest[0] + 3, p.chest[1] + 2, 5.5, 0, TAU);
+  ctx.arc(p.chest[0] + 2, p.chest[1] + 2, 4.4, 0, TAU);
   ctx.stroke();
   // Belt with a trim line.
   ctx.fillStyle = style.outline;
-  ctx.fillRect(p.pelvis[0] - 11 * bulk, p.pelvis[1] + 1, 22 * bulk, 5);
-  flatLine(ctx, p.pelvis[0] - 9 * bulk, p.pelvis[1] + 3.5, p.pelvis[0] + 9 * bulk, p.pelvis[1] + 3.5, style.trim, 2.2);
-  // Shoulder pads: rounded for the hero, angular and larger for enemies.
+  ctx.fillRect(p.pelvis[0] - 6.8 * bulk, p.pelvis[1] + 1, 13.6 * bulk, 4.4);
+  flatLine(ctx, p.pelvis[0] - 6 * bulk, p.pelvis[1] + 3.2, p.pelvis[0] + 6 * bulk, p.pelvis[1] + 3.2, style.trim, 2);
+  // Shoulder caps: small and swept back for the hero, angular for enemies.
   for (const [sx, sy] of [shoulderFar, shoulderNear] as const) {
     ctx.beginPath();
     if (style.enemy) {
-      ctx.moveTo(sx - 11, sy + 5);
-      ctx.lineTo(sx + 1, sy - 10);
-      ctx.lineTo(sx + 14, sy + 2);
-      ctx.lineTo(sx + 5, sy + 9);
+      ctx.moveTo(sx - 8, sy + 4);
+      ctx.lineTo(sx, sy - 8);
+      ctx.lineTo(sx + 11, sy + 1);
+      ctx.lineTo(sx + 4, sy + 7);
     } else {
-      ctx.moveTo(sx - 9, sy + 6);
-      ctx.quadraticCurveTo(sx - 8, sy - 7, sx + 2, sy - 8);
-      ctx.quadraticCurveTo(sx + 12, sy - 6, sx + 11, sy + 5);
-      ctx.quadraticCurveTo(sx + 1, sy + 9, sx - 9, sy + 6);
+      ctx.moveTo(sx - 7, sy + 5);
+      ctx.quadraticCurveTo(sx - 6, sy - 5, sx + 1, sy - 6);
+      ctx.quadraticCurveTo(sx + 9, sy - 5, sx + 8, sy + 4);
+      ctx.quadraticCurveTo(sx, sy + 7, sx - 7, sy + 5);
     }
     ctx.closePath();
     ctx.fillStyle = style.suitLight;
     ctx.fill();
     ctx.strokeStyle = style.outline;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.1;
     ctx.stroke();
-    flatLine(ctx, sx - 6, sy + 4, sx + 8, sy + 3, style.trim, 1.6);
+    flatLine(ctx, sx - 4, sy + 3, sx + 6, sy + 2, style.trim, 1.4);
   }
 
-  limb(ctx, hipNear, p.kneeNear, p.footNear, 14 * bulk, style.suit, style.suitLight, style.outline);
-  limb(ctx, shoulderNear, p.elbowNear, p.handNear, 11.5 * bulk, style.suit, style.suitLight, style.outline);
+  limb(ctx, hipNear, p.kneeNear, p.footNear, 9.2 * bulk, style.suit, style.panel, style.outline);
+  limb(ctx, shoulderNear, p.elbowNear, p.handNear, 7.2 * bulk, style.suit, style.panel, style.outline);
   for (const foot of [p.footNear, p.footFar]) {
+    // Long, slim shoe with a pointed toe.
     ctx.fillStyle = style.suitFar;
     ctx.strokeStyle = style.outline;
-    ctx.lineWidth = 2.2;
-    roundRectPath(ctx, foot[0] - 5, foot[1] - 6, 17, 8, 2);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(foot[0] - 5, foot[1] - 5);
+    ctx.lineTo(foot[0] + 6, foot[1] - 5);
+    ctx.lineTo(foot[0] + 14, foot[1] - 1);
+    ctx.lineTo(foot[0] + 13, foot[1] + 1.6);
+    ctx.lineTo(foot[0] - 5, foot[1] + 1.6);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = style.trim;
-    ctx.fillRect(foot[0] - 4, foot[1] + 0.4, 15, 1.8);
+    ctx.fillRect(foot[0] - 4, foot[1] + 0.2, 16, 1.5);
   }
   for (const hand of [p.handNear, p.handFar]) {
     ctx.fillStyle = style.suit;
     ctx.beginPath();
-    ctx.arc(hand[0], hand[1], 5.2 * bulk, 0, TAU);
+    ctx.arc(hand[0], hand[1], 4.3 * bulk, 0, TAU);
     ctx.fill();
     ctx.strokeStyle = style.outline;
     ctx.lineWidth = 2;
@@ -2461,18 +2557,20 @@ function drawFigure(
     ctx.strokeStyle = style.trim;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(hand[0], hand[1], 3.2 * bulk, -0.6, 1.5);
+    ctx.arc(hand[0], hand[1], 2.6 * bulk, -0.6, 1.5);
     ctx.stroke();
   }
 
-  // Helmet: a flat shell with a dark face plate and a pale visor band.
-  const headR = 12 * bulk;
+  // Neck, then the helmet: a flat shell with a dark face plate and a
+  // pale visor band. The head is small against the tall figure.
+  segment(ctx, [p.chest[0] + 1, p.chest[1] - 4], [p.head[0], p.head[1] + 6], 6.5 * bulk, style.suitFar);
+  const headR = 9.6 * bulk;
   ctx.beginPath();
-  ctx.arc(p.head[0], p.head[1], headR, 0, TAU);
+  ctx.ellipse(p.head[0], p.head[1], headR * 0.92, headR * 1.08, 0, 0, TAU);
   ctx.fillStyle = style.suitLight;
   ctx.fill();
   ctx.strokeStyle = style.outline;
-  ctx.lineWidth = 2.8;
+  ctx.lineWidth = 2.5;
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(p.head[0] + headR * 0.18, p.head[1] + 1, headR * 0.72, -1.05, 1.0);
@@ -2485,7 +2583,7 @@ function drawFigure(
   ctx.beginPath();
   ctx.arc(p.head[0] + headR * 0.18, p.head[1] + 1, headR * 0.66, -0.85, 0.55);
   ctx.strokeStyle = style.visor;
-  ctx.lineWidth = 5.6;
+  ctx.lineWidth = 4.6;
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(p.head[0], p.head[1], headR * 0.95, Math.PI * 1.05, Math.PI * 1.68);
@@ -2497,24 +2595,53 @@ function drawFigure(
   ctx.strokeStyle = style.trim;
   ctx.lineWidth = 2.2;
   ctx.stroke();
+  // Temple LED: a small ring on the side of the head whose colour
+  // quietly shows state (disc ready, disc away). It never pulses or
+  // warns; the existing telegraphs carry danger, not this.
+  const ledX = p.head[0] + headR * 0.08;
+  const ledY = p.head[1] - headR * 0.48;
+  ctx.beginPath();
+  ctx.arc(ledX, ledY, 2.7, 0, TAU);
+  ctx.fillStyle = style.panel;
+  ctx.fill();
+  ctx.strokeStyle = options.ledColor;
+  ctx.lineWidth = 1.9;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(ledX, ledY, 1, 0, TAU);
+  ctx.fillStyle = options.ledColor;
+  ctx.fill();
   if (style.enemy) {
+    // Slim swept horns.
     for (const side of [-1, 1] as const) {
       ctx.beginPath();
-      ctx.moveTo(p.head[0] + side * 3, p.head[1] - headR * 0.82);
+      ctx.moveTo(p.head[0] + side * 2, p.head[1] - headR * 0.85);
       ctx.quadraticCurveTo(
-        p.head[0] + side * 16,
-        p.head[1] - headR - 9,
-        p.head[0] + side * 23,
-        p.head[1] - headR + 2,
+        p.head[0] + side * 13,
+        p.head[1] - headR - 10,
+        p.head[0] + side * 20,
+        p.head[1] - headR + 1,
       );
-      ctx.quadraticCurveTo(p.head[0] + side * 12, p.head[1] - headR * 0.72, p.head[0] + side * 7, p.head[1] - headR * 0.62);
+      ctx.quadraticCurveTo(p.head[0] + side * 10, p.head[1] - headR * 0.7, p.head[0] + side * 6, p.head[1] - headR * 0.6);
       ctx.closePath();
       ctx.fillStyle = style.suitLight;
       ctx.fill();
       ctx.strokeStyle = style.outline;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.9;
       ctx.stroke();
     }
+  } else {
+    // A single swept crest fin, echoing the disc's fins.
+    ctx.beginPath();
+    ctx.moveTo(p.head[0] - headR * 0.9, p.head[1] - headR * 0.35);
+    ctx.quadraticCurveTo(p.head[0] - headR * 0.4, p.head[1] - headR * 1.45, p.head[0] + headR * 0.55, p.head[1] - headR * 0.92);
+    ctx.quadraticCurveTo(p.head[0] - headR * 0.25, p.head[1] - headR * 0.95, p.head[0] - headR * 0.55, p.head[1] - headR * 0.2);
+    ctx.closePath();
+    ctx.fillStyle = style.suitLight;
+    ctx.fill();
+    ctx.strokeStyle = style.outline;
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
   }
 
   if (p.discInHand) {
@@ -2691,6 +2818,8 @@ function drawPlayer(
         outline: INK,
         trim: INK,
         visor: INK,
+        panel: "#ffffff",
+        led: ULTRAMARINE,
         bulk: 1,
         enemy: false,
       }
@@ -2701,6 +2830,8 @@ function drawPlayer(
         outline: INK,
         trim: PAPER,
         visor: PAPER,
+        panel: PAPER,
+        led: ULTRAMARINE_LIGHT,
         bulk: 1,
         enemy: false,
       };
@@ -2710,6 +2841,9 @@ function drawPlayer(
     discDetail: INK,
     frame,
     hurtFlash: p.mode === "hurt" && Math.floor(frame / 2) % 2 === 0,
+    // Quiet state only: calm colour while the disc is ready, amber
+    // while it is away. No pulsing, no alarm colour.
+    ledColor: p.canShoot ? style.led : AMBER,
   });
   ctx.restore();
 }
@@ -2810,7 +2944,9 @@ function drawEnemy(
     outline: INK,
     trim: AMBER_LIGHT,
     visor: "#f7d08a",
-    bulk: 1.14,
+    panel: "#e8e2d4",
+    led: AMBER,
+    bulk: 1.12,
     enemy: true,
   };
   drawFigure(ctx, enemyPose(e, e.modeFrame + (frame - game.frame)), style, {
@@ -2819,6 +2955,7 @@ function drawEnemy(
     discDetail: PAPER,
     frame,
     hurtFlash: false,
+    ledColor: style.led,
   });
   ctx.restore();
 }
